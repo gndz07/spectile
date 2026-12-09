@@ -179,12 +179,14 @@ const { serverIndex, serverVariables, serverUrl, typedServerUrl } = getPet.getSn
 
 The choice is shared by operations with the same server list. Picking a server for one endpoint picks it for every endpoint that uses the spec's servers, while an endpoint with its own servers keeps its own choice.
 
-**Options:** `createTryIt(model, { fetch, baseUrl, storage, storageKey })`.
+**Options:** `createTryIt(model, { fetch, baseUrl, storage, storageKey, timeout, deferStorage })`.
 
 - `fetch`: pass your own to route requests through a proxy, add logging, or test without a network.
 - `baseUrl`: where the spec was loaded from. Relative server URLs such as `/api/v3` are resolved against it, as the OpenAPI spec says.
 - `storage`: keeps credentials so they survive a reload. Without it, they're only kept in memory and a reload clears them. `sessionStorage` keeps them until the tab closes, while `localStorage` keeps them until the user clears them.
-- `storageKey`: defaults to `spectile:credentials:` plus the spec's title and a hash of its server URLs, so specs on the same site don't share credentials, nor do two versions or environments of one API. To share them, give the specs the same key; credentials are stored by security scheme name, so only schemes with the same name carry over.
+- `timeout`: milliseconds to wait for a response before the request is cancelled and reported as an error. No limit by default, so a response that streams forever stays pending until `cancel()`.
+- `deferStorage`: `true` leaves reading `storage` to `tryIt.restore()`. Call that after mounting when the first render has to match a server render, which never has the stored credentials.
+- `storageKey`: defaults to `spectile:credentials:` plus the spec's title and a hash of every server a request can go to (the spec's, each operation's, and their variables). Specs on the same site don't share credentials, nor do two versions or environments of one API, and another spec can't read them to send them somewhere else. To share them, give the specs the same key; credentials are stored by security scheme name, so only schemes with the same name carry over.
 
 Only credentials are stored, never drafts or responses, and nothing is written until one is entered. Once the last one is cleared, the entry is removed. If the browser blocks storage, credentials just stay in memory.
 
@@ -203,7 +205,7 @@ getPet.getServerVariableProps("region") // name, value, onChange
 tryIt.getCredentialProps("apiKey") // or ("basic", "username" | "password")
 ```
 
-> Browsers only let a page call another site's API if that API allows it (CORS). When a request fails for this reason, the error says so. Browsers also refuse to set the `Cookie` header, so cookie parameters and cookie API keys only work through a proxy.
+> Browsers only let a page call another site's API if that API allows it (CORS). A request the browser blocks looks like any other network failure, so the error for one names both: the server may be unreachable, or may not allow requests from this page. Browsers also refuse to set the `Cookie` header, so cookie parameters and cookie API keys only work through a proxy.
 
 ## Labels and helpers
 

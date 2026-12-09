@@ -46,16 +46,17 @@ The provider keeps navigation, drafts, credentials and responses for as long as 
 
 ## Hooks
 
-| Hook                                                 | Returns                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------ |
-| `useNavigation()`                                    | search, tag groups, the active operation, and prop getters for a sidebar |
-| `useOperation(id?)`                                  | the operation with that id, or the active one                            |
+| Hook                                                                   | Returns                                                                  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `useNavigation()`                                                      | search, tag groups, the active operation, and prop getters for a sidebar |
+| `useOperation(id?)`                                                    | the operation with that id, or the active one                            |
 | `useSchemaTree(schemaRef, { defaultExpandedDepth, usage, recursion })` | the rows and actions of a schema tree                                    |
-| `useTryIt(operationId)`                              | the draft, request, result and actions for trying an operation           |
-| `useTryItSettings()`                                 | the credentials shared by every operation                                |
-| `useSpectile()`                                      | `{ model, navigation, tryIt }`                                           |
+| `useTryIt(operationId)`                                                | the draft, request, result and actions for trying an operation           |
+| `useTryItSettings()`                                                   | the credentials shared by every operation                                |
+| `useSpectile()`                                                        | `{ model, navigation, tryIt }`                                           |
+| `useStore(store, select?)`                                             | a store's snapshot, or the part of it `select` picks                     |
 
-They return the headless state plus its methods, and re-render when that state changes. See `@spectile/headless` for every field.
+They return the headless state plus its methods, and re-render when that state changes. To re-render for one part only, read it with `useStore`: `useStore(useSpectile().navigation, (state) => state.query)`. `select` has to return something held in the snapshot, not a new object. `useOperation()` already does this, so a page built on it doesn't re-render while the reader types in the search field. See `@spectile/headless` for every field.
 
 ## Components
 
@@ -89,7 +90,7 @@ A sidebar with search, tag groups and the active operation.
 | Part                          | Renders                                                                                                                                   |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `Navigation.Search`           | an `<input type="search">` that filters the operations                                                                                    |
-| `Navigation.Groups`           | calls its child function once per tag with matching operations, then for untagged ones, then for webhooks                                |
+| `Navigation.Groups`           | calls its child function once per tag with matching operations, then for untagged ones, then for webhooks                                 |
 | `Navigation.Group`            | a `<div>` for one group (prop `group`)                                                                                                    |
 | `Navigation.GroupName`        | the tag's name. Nothing for untagged operations and webhooks.                                                                             |
 | `Navigation.GroupDescription` | a `<div>` with the tag's description, as [Markdown](#markdown)                                                                            |
@@ -112,7 +113,8 @@ Clicking an item makes it the active operation, and `<Operation.Root>` and `useO
         <Navigation.GroupItems>
           {group.operations.map((operation) => (
             <Navigation.Item key={operation.id} operation={operation}>
-              <Operation.Method /> <Navigation.Highlight text={operation.summary ?? operation.path} />
+              <Operation.Method />{" "}
+              <Navigation.Highlight text={operation.summary ?? operation.path} />
             </Navigation.Item>
           ))}
         </Navigation.GroupItems>
@@ -122,11 +124,11 @@ Clicking an item makes it the active operation, and `<Operation.Root>` and `useO
 </Navigation.Tree>
 ```
 
-| Part                     | Renders                                                                                               |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `Navigation.Tree`        | `<div role="tree">`; inside it, `Group` and `Item` become tree items with a single tab stop, and get `aria-level`, `aria-setsize` and `aria-posinset` |
-| `Navigation.GroupToggle` | a `<div>` that opens or closes its group when clicked; its text names the group for screen readers   |
-| `Navigation.GroupItems`  | `<div role="group">` holding the items; nothing while the group is closed, unless `forceMount` (to animate it closing), which keeps them `inert` |
+| Part                     | Renders                                                                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Navigation.Tree`        | `<div role="tree">`; inside it, `Group` and `Item` become tree items with a single tab stop, and get `aria-level`, `aria-setsize` and `aria-posinset`                                                                |
+| `Navigation.GroupToggle` | a `<div>` that opens or closes its group when clicked; its text names the group for screen readers. Outside `Navigation.Tree` it is a button of its own: focusable, with `aria-expanded`, toggled by Enter and Space |
+| `Navigation.GroupItems`  | `<div role="group">` holding the items; nothing while the group is closed, unless `forceMount` (to animate it closing), which keeps them `inert`                                                                     |
 
 `Navigation.useGroupOpen()` tells you whether the enclosing group is open. Every group opens while a search is active. Without `Navigation.Tree`, items stay plain buttons.
 
@@ -173,21 +175,21 @@ Enter and Space activate an item. If you render items as something other than a 
 </Operation.Root>
 ```
 
-| Part                      | Renders                                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `Parameter.Root`          | a `<div>` for one parameter or response header (prop `parameter`)                                         |
-| `Parameter.Name`          | the name                                                                                                  |
-| `Parameter.Location`      | `query`, `header`, `path` or `cookie`. Nothing for a response header.                                     |
-| `Parameter.Type`          | `string`, `Pet[]`…                                                                                        |
-| `Parameter.Required`      | `required`, only when it is                                                                               |
-| `Parameter.Description`   | a `<div>` with the description, as [Markdown](#markdown)                                                  |
-| `RequestBody.Root`        | a `<div>` for the operation's request body. Nothing when it takes none. Place it inside `Operation.Root`. |
-| `RequestBody.Required`    | `required`, only when it is                                                                               |
-| `RequestBody.Description` | a `<div>` with the description, as [Markdown](#markdown)                                                  |
+| Part                      | Renders                                                                                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Parameter.Root`          | a `<div>` for one parameter or response header (prop `parameter`)                                                                                                          |
+| `Parameter.Name`          | the name                                                                                                                                                                   |
+| `Parameter.Location`      | `query`, `header`, `path` or `cookie`. Nothing for a response header.                                                                                                      |
+| `Parameter.Type`          | `string`, `Pet[]`…                                                                                                                                                         |
+| `Parameter.Required`      | `required`, only when it is                                                                                                                                                |
+| `Parameter.Description`   | a `<div>` with the description, as [Markdown](#markdown)                                                                                                                   |
+| `RequestBody.Root`        | a `<div>` for the operation's request body. Nothing when it takes none. Place it inside `Operation.Root`.                                                                  |
+| `RequestBody.Required`    | `required`, only when it is                                                                                                                                                |
+| `RequestBody.Description` | a `<div>` with the description, as [Markdown](#markdown)                                                                                                                   |
 | `RequestBody.MediaSelect` | a `<select>` of content types when the body has several; nothing otherwise. The choice is shared with the operation's try-it form, and `useRequestBodyMedia()` returns it. |
-| `Response.Root`           | a `<div>` for one response (prop `response`)                                                              |
-| `Response.Status`         | `200`, `4XX` or `default`                                                                                 |
-| `Response.Description`    | a `<div>` with the description, as [Markdown](#markdown)                                                  |
+| `Response.Root`           | a `<div>` for one response (prop `response`)                                                                                                                               |
+| `Response.Status`         | `200`, `4XX` or `default`                                                                                                                                                  |
+| `Response.Description`    | a `<div>` with the description, as [Markdown](#markdown)                                                                                                                   |
 
 For the body and response schemas, pass each `content[].schema` to [`Schema`](#schema). Inside a root, `useParameter()`, `useRequestBody()` and `useResponse()` give you the whole object.
 
@@ -250,22 +252,22 @@ An accessible, keyboard-navigable tree of a schema.
 </Schema.Root>
 ```
 
-| Part                 | Renders                                                                     |
-| -------------------- | --------------------------------------------------------------------------- |
-| `Schema.Root`        | no element; creates the tree state. Props: `schema`, `defaultExpandedDepth`, `usage`, `recursion` |
-| `Schema.Tree`        | `<div role="tree">`                                                         |
-| `Schema.Rows`        | calls its child function once per visible row                               |
-| `Schema.Row`         | `<div role="treeitem">`, clickable, with keyboard support                   |
-| `Schema.Name`        | the property name                                                           |
-| `Schema.Type`        | `string`, `Pet`, `Pet[]`, `string \| null`…                                 |
-| `Schema.Required`    | `required`, only when it is                                                 |
-| `Schema.Description` | a `<div>` with the description as [Markdown](#markdown), when there is one  |
-| `Schema.Indicator`   | your expand icon, only on expandable rows                                   |
-| `Schema.Default`     | the default after the type, e.g. `= true`                                   |
-| `Schema.Constraints` | limits, e.g. `≥ 1 · ≤ 100`                                                  |
+| Part                   | Renders                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Schema.Root`          | no element; creates the tree state. Props: `schema`, `defaultExpandedDepth`, `usage`, `recursion`                                                |
+| `Schema.Tree`          | `<div role="tree">`                                                                                                                              |
+| `Schema.Rows`          | calls its child function once per visible row                                                                                                    |
+| `Schema.Row`           | `<div role="treeitem">`, clickable, with keyboard support                                                                                        |
+| `Schema.Name`          | the property name                                                                                                                                |
+| `Schema.Type`          | `string`, `Pet`, `Pet[]`, `string \| null`…                                                                                                      |
+| `Schema.Required`      | `required`, only when it is                                                                                                                      |
+| `Schema.Description`   | a `<div>` with the description as [Markdown](#markdown), when there is one                                                                       |
+| `Schema.Indicator`     | your expand icon, only on expandable rows                                                                                                        |
+| `Schema.Default`       | the default after the type, e.g. `= true`                                                                                                        |
+| `Schema.Constraints`   | limits, e.g. `≥ 1 · ≤ 100`                                                                                                                       |
 | `Schema.VariantSelect` | on a oneOf/anyOf row, a `<select>` of its variants; the chosen one's fields show under the row. Its own tab stop, so arrow keys never change it. |
-| `Schema.Link`        | on a recursive row that doesn't expand, a `<button>` that moves focus to the ancestor row with the same schema |
-| `Schema.ExpandToggle` | a `<button>`: "Expand all", then "Collapse all" once every row is open. Place it inside `Schema.Root`. |
+| `Schema.Link`          | on a recursive row that doesn't expand, a `<button>` that moves focus to the ancestor row with the same schema                                   |
+| `Schema.ExpandToggle`  | a `<button>`: "Expand all", then "Collapse all" once every row is open. Place it inside `Schema.Root`.                                           |
 
 `Schema.Root` takes the `useSchemaTree` options: `usage="request"` leaves out readOnly properties (`"response"` leaves out writeOnly ones), and `recursion="link"` keeps recursive rows from expanding at all. See [`@spectile/headless`](../headless#schema-tree).
 
@@ -286,13 +288,13 @@ A media type's examples, with a picker when there are several.
 </Example.Root>
 ```
 
-| Part                  | Renders                                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| Part                  | Renders                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Example.Root`        | a `<div>`. Uses the media type's named examples, or builds one from its schema when it has none. Nothing when it has neither. Pass `usage` to build a request or response example. |
-| `Example.Select`      | a `<select>` of the examples, by summary or name; nothing when there's only one                       |
-| `Example.Summary`     | the chosen example's summary                                                                          |
-| `Example.Description` | a `<div>` with its description, as [Markdown](#markdown)                                              |
-| `Example.Value`       | its value as text (JSON indented), or the URL of an `externalValue`                                   |
+| `Example.Select`      | a `<select>` of the examples, by summary or name; nothing when there's only one                                                                                                    |
+| `Example.Summary`     | the chosen example's summary                                                                                                                                                       |
+| `Example.Description` | a `<div>` with its description, as [Markdown](#markdown)                                                                                                                           |
+| `Example.Value`       | its value as text (JSON indented), or the URL of an `externalValue`                                                                                                                |
 
 `useExample()` gives you the chosen example and its `text`, for example to hand to `Json.Root` or `Copy`.
 
@@ -313,20 +315,20 @@ A JSON viewer with foldable objects and arrays and tokens to color.
 </Json.Root>
 ```
 
-| Part          | Renders                                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Part          | Renders                                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Json.Root`   | a `<div>`. Text that isn't JSON shows as plain lines. `foldDepth` starts nested objects, and arrays of objects or arrays, folded from that depth; `1` keeps the top level open. |
-| `Json.Lines`  | calls its child function once per visible line                                                             |
-| `Json.Line`   | a `<div>` with `--spectile-depth` for indenting, and `data-state` on lines that open a fold                |
-| `Json.Toggle` | a `<button>` that folds the object or array opening on this line; nothing on other lines                   |
-| `Json.Tokens` | the line's tokens as `<span data-kind>`: `key`, `string`, `number`, `boolean`, `null`, `punctuation`, `ellipsis` or `text` |
+| `Json.Lines`  | calls its child function once per visible line                                                                                                                                  |
+| `Json.Line`   | a `<div>` with `--spectile-depth` for indenting, and `data-state` on lines that open a fold                                                                                     |
+| `Json.Toggle` | a `<button>` that folds the object or array opening on this line; nothing on other lines                                                                                        |
+| `Json.Tokens` | the line's tokens as `<span data-kind>`: `key`, `string`, `number`, `boolean`, `null`, `punctuation`, `ellipsis` or `text`                                                      |
 
 Every new body starts folded from `foldDepth`. What the reader opened or closed is kept by path, so it survives a new body of the same shape. For custom tokens, `useJsonLine()` gives you the line, including `fold.size` (the folded entries) for labels like "3 items".
 
 ### `Copy`
 
 ```tsx
-<Copy text={curl}>Copy</Copy>
+<Copy text={curl}>{(state) => (state === "copied" ? "Copied" : "Copy")}</Copy>
 ```
 
 A `<button>` that copies `text` to the clipboard. `data-state` is `copied` for two seconds after (`resetAfter` changes that), or `failed`.
@@ -337,7 +339,7 @@ Send real requests from the docs. Place it inside `Operation.Root`.
 
 ```tsx
 <Operation.Root>
-  <TryIt.Credential scheme="apiKey" type="password" />
+  <TryIt.Credential scheme="apiKey" />
 
   <TryIt.Root>
     <TryIt.ServerSelect />
@@ -365,25 +367,25 @@ Send real requests from the docs. Place it inside `Operation.Root`.
 </Operation.Root>
 ```
 
-| Part                   | Renders                                                                                                                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TryIt.Root`           | a `<form>`; submitting it sends the request                                                                                                                                 |
-| `TryIt.Parameter`      | an `<input>` for one parameter (prop `parameter`), pre-filled from examples                                                                                                 |
-| `TryIt.Body`           | a `<textarea>` with an example body. Nothing when the operation takes no body, or when the body is filled in with `TryIt.Field`s.                                          |
-| `TryIt.Field`          | an `<input>` for one property of a form or multipart body (prop `field`): `type="file"` with `accept` and `multiple` for files, else text pre-filled from examples          |
-| `TryIt.Send`           | a submit `<button>`, disabled while sending                                                                                                                                 |
-| `TryIt.Cancel`         | a `<button>` that stops the request; only while one is pending                                                                                                              |
-| `TryIt.Status`         | `200 OK`, once a response arrives (`aria-live="polite"`)                                                                                                                    |
-| `TryIt.Duration`       | how long it took, e.g. `85 ms`                                                                                                                                              |
-| `TryIt.Size`           | the body's size, e.g. `1.5 KB`                                                                                                                                              |
-| `TryIt.ResponseBody`   | the response body, pretty-printed when it's JSON                                                                                                                            |
-| `TryIt.Error`          | why the request failed (`role="alert"`), with `data-network` when no response came back                                                                                    |
-| `TryIt.Curl`           | the request as a curl command, updated as you type. Required values still empty show as `{name}` in a `<span data-missing>`.                                               |
-| `TryIt.ServerSelect`   | a `<select>` with one `<option>` per server (its description, else its URL). Nothing when the operation has one server.                                                     |
-| `TryIt.ServerVariable` | for one server variable (prop `name`): a `<select>` when it lists its values, else an `<input>`. Nothing when the chosen server has no such variable.                       |
-| `TryIt.Server`         | an `<input>` with the resulting base URL. Typing in it overrides the server.                                                                                                |
-| `TryIt.Credential`     | an `<input>` for a security scheme's token or key (prop `scheme`). For HTTP Basic, use two, with `field="username"` and `field="password"`. Works anywhere in the provider. |
-| `TryIt.CredentialDescription` | a `<div>` with the security scheme's description (prop `scheme`), as [Markdown](#markdown)                                                                           |
+| Part                          | Renders                                                                                                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TryIt.Root`                  | a `<form>`; submitting it sends the request                                                                                                                                 |
+| `TryIt.Parameter`             | an `<input>` for one parameter (prop `parameter`), pre-filled from examples                                                                                                 |
+| `TryIt.Body`                  | a `<textarea>` with an example body. Nothing when the operation takes no body, or when the body is filled in with `TryIt.Field`s.                                           |
+| `TryIt.Field`                 | an `<input>` for one property of a form or multipart body (prop `field`): `type="file"` with `accept` and `multiple` for files, else text pre-filled from examples          |
+| `TryIt.Send`                  | a submit `<button>`, disabled while sending                                                                                                                                 |
+| `TryIt.Cancel`                | a `<button>` that stops the request; only while one is pending                                                                                                              |
+| `TryIt.Status`                | `200 OK`, once a response arrives (`aria-live="polite"`)                                                                                                                    |
+| `TryIt.Duration`              | how long it took, e.g. `85 ms`                                                                                                                                              |
+| `TryIt.Size`                  | the body's size, e.g. `1.5 KB`                                                                                                                                              |
+| `TryIt.ResponseBody`          | the response body, pretty-printed when it's JSON                                                                                                                            |
+| `TryIt.Error`                 | why the request failed (`role="alert"`), with `data-network` when no response came back                                                                                     |
+| `TryIt.Curl`                  | the request as a curl command, updated as you type. Required values still empty show as `{name}` in a `<span data-missing>`.                                                |
+| `TryIt.ServerSelect`          | a `<select>` with one `<option>` per server (its description, else its URL). Nothing when the operation has one server.                                                     |
+| `TryIt.ServerVariable`        | for one server variable (prop `name`): a `<select>` when it lists its values, else an `<input>`. Nothing when the chosen server has no such variable.                       |
+| `TryIt.Server`                | an `<input>` with the resulting base URL. Typing in it overrides the server.                                                                                                |
+| `TryIt.Credential`            | an `<input>` for a security scheme's token or key (prop `scheme`). For HTTP Basic, use two, with `field="username"` and `field="password"`. Works anywhere in the provider. |
+| `TryIt.CredentialDescription` | a `<div>` with the security scheme's description (prop `scheme`), as [Markdown](#markdown)                                                                                  |
 
 To show every variable of the chosen server, map over `useTryItContext().serverVariables`:
 
@@ -416,24 +418,24 @@ Calls to another site's API only work if that API allows browser requests (CORS)
 
 Components render no styles. They describe their state with attributes you can target in CSS:
 
-| Attribute                                            | On                                           | Values                              |
-| ---------------------------------------------------- | -------------------------------------------- | ----------------------------------- |
-| `data-state`                                         | `Schema.Row`, `Schema.Indicator`             | `open`, `closed`                    |
-| `data-state`                                         | navigation items                             | `active`, `inactive`                |
-| `data-method`                                        | operation parts, navigation items            | `get`, `post`…                      |
-| `data-kind`                                          | `Schema.Row`                                 | `property`, `items`, `oneOf`…       |
-| `data-kind`                                          | `Operation.Root`, `Navigation.Group`         | `operation`, `webhook`              |
-| `data-required`, `data-deprecated`, `data-recursive` | rows, operations, parameters, request bodies | present when true                   |
-| `data-location`                                      | `Parameter.Root`                             | `query`, `header`, `path`, `cookie` |
-| `data-status`                                        | `Response.Root`                              | the status, e.g. `200`              |
-| `data-state`                                         | `TryIt.Root`                                 | `idle`, `pending`, `done`, `error`  |
-| `data-status`, `data-ok`                             | `TryIt.Status`                               | the HTTP status; `data-ok` for 2xx  |
-| `data-missing`                                       | spans inside `TryIt.Curl`                    | present on unfilled placeholders    |
-| `data-network`                                       | `TryIt.Error`                                | present when no response came back  |
-| `data-state`                                         | groups in `Navigation.Tree`, `GroupItems`, `Json.Line`, `Json.Toggle`, `Schema.ExpandToggle` | `open`, `closed` |
-| `data-state`                                         | `Copy`                                       | `idle`, `copied`, `failed`          |
-| `data-kind`                                          | spans from `Json.Tokens`                     | `key`, `string`, `number`…          |
-| `--spectile-depth`                                   | `Schema.Row`, `Json.Line`                    | nesting level, `0` at the top       |
+| Attribute                                            | On                                                                                           | Values                              |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `data-state`                                         | `Schema.Row`, `Schema.Indicator`                                                             | `open`, `closed`                    |
+| `data-state`                                         | navigation items                                                                             | `active`, `inactive`                |
+| `data-method`                                        | operation parts, navigation items                                                            | `get`, `post`…                      |
+| `data-kind`                                          | `Schema.Row`                                                                                 | `property`, `items`, `oneOf`…       |
+| `data-kind`                                          | `Operation.Root`, `Navigation.Group`                                                         | `operation`, `webhook`              |
+| `data-required`, `data-deprecated`, `data-recursive` | rows, operations, parameters, request bodies                                                 | present when true                   |
+| `data-location`                                      | `Parameter.Root`                                                                             | `query`, `header`, `path`, `cookie` |
+| `data-status`                                        | `Response.Root`                                                                              | the status, e.g. `200`              |
+| `data-state`                                         | `TryIt.Root`                                                                                 | `idle`, `pending`, `done`, `error`  |
+| `data-status`, `data-ok`                             | `TryIt.Status`                                                                               | the HTTP status; `data-ok` for 2xx  |
+| `data-missing`                                       | spans inside `TryIt.Curl`                                                                    | present on unfilled placeholders    |
+| `data-network`                                       | `TryIt.Error`                                                                                | present when no response came back  |
+| `data-state`                                         | groups in `Navigation.Tree`, `GroupItems`, `Json.Line`, `Json.Toggle`, `Schema.ExpandToggle` | `open`, `closed`                    |
+| `data-state`                                         | `Copy`                                                                                       | `idle`, `copied`, `failed`          |
+| `data-kind`                                          | spans from `Json.Tokens`                                                                     | `key`, `string`, `number`…          |
+| `--spectile-depth`                                   | `Schema.Row`, `Json.Line`                                                                    | nesting level, `0` at the top       |
 
 ```css
 .row {

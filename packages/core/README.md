@@ -44,7 +44,7 @@ Reads a spec and returns one bundled OpenAPI 3.1 document.
 - `options.resolveExternal`: `false` fetches nothing. The input then has to be text or an object, and `$ref`s to URLs stay unresolved.
 - A spec can make the loader fetch any URL it names. When you load specs you don't trust on a server, pass `resolveExternal: false` or a `fetch` that checks the host, so a spec can't reach your internal network.
 - Swagger 2.0 and OpenAPI 3.0 are upgraded to 3.1 automatically.
-- Returns `{ document, warnings }`. Validation problems become warnings; it only throws when the input isn't an API description at all.
+- Returns `{ document, warnings }`. Validation problems become warnings; it throws when a spec URL can't be fetched (the error says why: the status, or the network failure) or when the input isn't an API description at all.
 - Never changes the object you pass in.
 
 ## `normalize(document)`
@@ -56,7 +56,8 @@ Builds the `SpecModel`:
   info,            // { title, version, summary?, description? }
   externalDocs,    // { url, description? }, also on tags, operations and schemas
   operations,      // NormalizedOperation[]
-  tags,            // [{ name, description?, externalDocs? }]
+  webhooks,        // NormalizedOperation[], with kind: "webhook"
+  tags,            // [{ name, displayName?, description?, externalDocs? }]
   securitySchemes, // apiKey, http, oauth2, openIdConnect, mutualTLS
   servers,         // [{ url, description?, variables }]
   warnings,        // problems found while normalizing
@@ -119,8 +120,8 @@ const request = buildRequest(model, operation, {
 toCurl(request) // curl 'https://…' -H '…' --data-raw '…' (-X only when curl wouldn't pick the method itself, --globoff when the URL has [] or {})
 ```
 
-- **Parameters** are keyed by `parameterKey(parameter)`, which is `"<in>.<name>"`. Arrays and objects follow the parameter's `style` and `explode`, as the OpenAPI spec says. Empty values are left out.
-- **Body** is text, sent as is, except for form bodies. For `application/x-www-form-urlencoded` and `multipart/form-data`, pass an object of values (or JSON text) and it's encoded for you, following the media type's `encoding` (`contentType`, `style`, `explode`, `allowReserved`). Arrays become repeated fields; objects become JSON.
+- **Parameters** are keyed by `parameterKey(parameter)`, which is `"<in>.<name>"`. Arrays and objects follow the parameter's `style` and `explode`, as the OpenAPI spec says; a parameter defined with `content` is sent as one value in that media type. Empty values are left out. A required parameter without a value is written as `{name}` and listed in `request.placeholders`, so check `missingParameters` before sending.
+- **Body** is text, or a `File` for a binary body, sent as is, except for form bodies. Without a `mediaType`, the body's first one is used. For `application/x-www-form-urlencoded` and `multipart/form-data`, pass an object of values (or JSON text) and it's encoded for you, following the media type's `encoding` (`contentType`, `style`, `explode`, `allowReserved`). Arrays become repeated fields. Objects become JSON in a multipart body, and are spread into fields of their own in a urlencoded one, as its default `form` style says.
 - **Files**: in a multipart body, a value can be a `File` (or an array of them). Without files, `request.body` is text. With files, it's a list of text and files: send `new Blob(request.body)`, which keeps the boundary in the `Content-Type` header correct. Multipart requests also list their parts in `request.form`, which `toCurl` turns into `-F` / `--form-string` arguments.
 - **One input per field**: `bodyFields(model, media)` lists a form or multipart body's properties: `{ name, required, schema, file, multiple, accept }`. A field is a file when its schema is binary (`format: binary`, `contentMediaType`…) or its encoding names a non-text type. `fieldExamples(model, media)` gives starting text for the typed ones, `parseSchemaInput(model, field.schema, text)` turns text back into a value, and `missingFields(fields, values)` lists required ones still empty.
 - **Credentials** are keyed by security scheme name. A token or API key is a string; HTTP Basic is `{ username, password }`. The first security requirement with every credential filled in is used.
