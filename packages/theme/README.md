@@ -46,16 +46,16 @@ If you force a mode with `data-theme` on `<html>`, set `color-scheme` to match.
 
 ## Props
 
-| Prop             | Default    |                                                                                                                       |
-| ---------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| `spec`           |            | An OpenAPI 3.x or Swagger 2.0 document: a URL, JSON or YAML text, or a parsed object. Loaded with `@spectile/core/loader`, which is imported only when needed. |
-| `model`          |            | A ready `SpecModel` from `normalize`, instead of `spec`                                                               |
-| `layout`         | `sidebar`  | `sidebar` shows one operation at a time; `stacked` lists them all in one column, opened in place                      |
-| `tryIt`          | `panel`    | Where the request form goes: `panel`, `drawer`, `inline`, or `false` to hide it                                       |
-| `tryItOptions`   |            | `{ fetch, baseUrl, storage, storageKey }`; see `createTryIt` in [`@spectile/headless`](../headless#try-it)              |
-| `searchShortcut` | on in `sidebar` | `/` focuses search                                                                                               |
-| `renderMarkdown` | react-markdown | `(markdown) => ReactNode` for descriptions. The default leaves raw HTML out.                                       |
-| `logo`           |            | Shown before the API title, e.g. `<img src="/logo.svg" alt="" />`. An `<img>` or `<svg>` is `--spectile-logo-height` (24px) tall. Use `alt=""` when the title already names the API. |
+| Prop             | Default         |                                                                                                                                                                                      |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spec`           |                 | An OpenAPI 3.x or Swagger 2.0 document: a URL, JSON or YAML text, or a parsed object. Loaded with `@spectile/core/loader`, which is imported only when needed.                       |
+| `model`          |                 | A ready `SpecModel` from `normalize`, instead of `spec`                                                                                                                              |
+| `layout`         | `sidebar`       | `sidebar` shows one operation at a time; `stacked` lists them all in one column, opened in place                                                                                     |
+| `tryIt`          | `panel`         | Where the request form goes: `panel`, `drawer`, `inline`, or `false` to hide it                                                                                                      |
+| `tryItOptions`   |                 | `{ fetch, baseUrl, storage, storageKey }`; see `createTryIt` in [`@spectile/headless`](../headless#try-it)                                                                           |
+| `searchShortcut` | on in `sidebar` | `/` focuses search                                                                                                                                                                   |
+| `renderMarkdown` | react-markdown  | `(markdown) => ReactNode` for descriptions. The default leaves raw HTML out.                                                                                                         |
+| `logo`           |                 | Shown before the API title, e.g. `<img src="/logo.svg" alt="" />`. An `<img>` or `<svg>` is `--spectile-logo-height` (24px) tall. Use `alt=""` when the title already names the API. |
 
 Pass `spec` or `model`, not both. With `spec`, the reference shows a loading state, a failure with a "Try again" button, and any warnings the spec produced. A `spec` object is reloaded when its identity changes, so keep it stable (a constant, or `useMemo`). The same goes for `model`: a new one starts the reference over, losing the open operation, what people typed into try-it and their responses. `tryItOptions` is read when the spec or model is first ready, so later changes to it are ignored.
 
@@ -85,12 +85,12 @@ The hash belongs to the reference, so don't combine it with a hash-based router 
 
 `layout` and `tryIt` are preferences. The reference measures its own width, not the window's, and falls back when there isn't room:
 
-| Width           | Navigation                                                     | Try it                                                       |
-| --------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
-| 1280px and up   | sidebar                                                        | as set; `panel` is a right-hand column with Example and Try it tabs |
-| 960 to 1279px   | sidebar                                                        | `panel` becomes `drawer`                                     |
-| 600 to 959px    | a top bar; the operations open in a drawer                    | drawer                                                       |
-| below 600px     | the same top bar                                               | a bottom sheet with Request and Response tabs                |
+| Width         | Navigation                                 | Try it                                                              |
+| ------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| 1280px and up | sidebar                                    | as set; `panel` is a right-hand column with Example and Try it tabs |
+| 960 to 1279px | sidebar                                    | `panel` becomes `drawer`                                            |
+| 600 to 959px  | a top bar; the operations open in a drawer | drawer                                                              |
+| below 600px   | the same top bar                           | a bottom sheet with Request and Response tabs                       |
 
 The stacked layout never has a sidebar. `inline` puts a collapsible form under the operation's description, with the response beside it from 960px.
 
@@ -107,10 +107,10 @@ resolveLayout({ layout: "sidebar", tryIt: "panel", width: 1000 })
 
 ### CSS files
 
-| Import                       |                                                                                  |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `@spectile/theme/styles.css` | the tokens and every component style                                             |
-| `@spectile/theme/tokens.css` | the tokens alone, for styling `@spectile/react` components yourself              |
+| Import                       |                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `@spectile/theme/styles.css` | the tokens and every component style                                                 |
+| `@spectile/theme/tokens.css` | the tokens alone, for styling `@spectile/react` components yourself                  |
 | `@spectile/theme/fonts.css`  | optional: self-hosts Inter and JetBrains Mono and puts them first in the font stacks |
 
 Without `fonts.css`, the reference uses the system fonts. `fonts.css` imports the `@fontsource` packages by name, so it needs a bundler that resolves CSS imports from `node_modules` (Vite, Next.js, webpack with css-loader). Served as a plain file, link those packages' CSS yourself.
@@ -121,26 +121,27 @@ Everything is drawn from `--spectile-*` custom properties. They're declared with
 
 ```css
 .spectile {
-  --spectile-color-accent: light-dark(#6a3fc8, #b9a3f5);
-  --spectile-color-accent-hover: light-dark(#52299f, #d4c6fa);
-  --spectile-color-link: var(--spectile-color-accent);
-  --spectile-color-focus-ring: var(--spectile-color-accent);
+  --spectile-color-accent: light-dark(#6a3fc8, #7a52d6);
   --spectile-font-sans: "Inter", system-ui, sans-serif;
   --spectile-radius-md: 10px;
 }
 ```
 
+`color-accent` is the one brand color: the hover fill, links, the focus ring and accent-colored text are worked out from it. It fills buttons under white text, so pick one dark enough for that in both modes, or set `color-text-on-accent` too. Any of the derived tokens (`color-accent-hover`, `color-link`, `color-focus-ring`, `color-accent-subtle`) can still be set on its own.
+
+If the page has a fixed header, set `--spectile-sticky-top` to its height, so the sidebar, panel and top bar stick below it.
+
 Each name below is prefixed with `--spectile-`, e.g. `--spectile-color-accent`.
 
-| Group  | Tokens                                                                                                                        |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Group  | Tokens                                                                                                                                                                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Color  | `color-bg`, `color-text`, `color-accent`, `color-link`, `color-border`…; a text color and its background come in pairs: `color-method-get` and `color-method-get-bg`, likewise for every `method-*`, `status-*`, `deprecated`, `required` and `accent-subtle` |
-| Code   | `color-code-bg`, `color-code-text`, `color-code-key`, `color-code-string`, `color-code-number`, `color-code-muted`, `color-code-missing` |
-| Type   | `font-sans`, `font-mono`, `font-size-xs` to `font-size-2xl`, `font-weight-regular` / `-strong`, `line-height-*`                 |
-| Space  | `space-1` (2px) to `space-8` (48px)                                                                                           |
-| Size   | `control-height`, `control-height-small`, `row-height`, `touch-height`, `sidebar-width`, `panel-width`, `drawer-width`, `content-max-width`, `logo-height` |
-| Shape  | `radius-sm`, `radius-md`, `radius-lg`, `border-width`, `focus-width`, `shadow-overlay`                                        |
-| Motion | `duration`, `duration-overlay`, `easing`                                                                                      |
+| Code   | `color-code-bg`, `color-code-text`, `color-code-key`, `color-code-string`, `color-code-number`, `color-code-muted`, `color-code-missing`                                                                                                                      |
+| Type   | `font-sans`, `font-mono`, `font-size-xs` to `font-size-2xl`, `font-weight-regular` / `-strong`, `line-height-*`                                                                                                                                               |
+| Space  | `space-1` (2px) to `space-8` (48px)                                                                                                                                                                                                                           |
+| Size   | `control-height`, `control-height-small`, `row-height`, `touch-height`, `sidebar-width`, `panel-width`, `drawer-width`, `content-max-width`, `logo-height`, `sticky-top`                                                                                      |
+| Shape  | `radius-sm`, `radius-md`, `radius-lg`, `border-width`, `focus-width`, `shadow-overlay`                                                                                                                                                                        |
+| Motion | `duration`, `duration-overlay`, `easing`                                                                                                                                                                                                                      |
 
 See [`css/tokens.css`](css/tokens.css) for the full list and the default values. Controls, rows, spacing and the main columns are sized through these tokens, so changing `--spectile-control-height` resizes every button, input and tab. A few small details, such as icon sizes and some minimum widths, are fixed in `styles.css`.
 

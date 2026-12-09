@@ -60,13 +60,17 @@ describe("tablet width", () => {
     atWidth(800)
     render(<ApiReference model={model} />)
     fireEvent.click(button("Search operations"))
-    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search operations" }))
+    expect(document.activeElement).toBe(
+      screen.getByRole("searchbox", { name: "Search operations" }),
+    )
     const drawer = screen.getByRole("dialog", { name: "Operations" })
     fireEvent.click(within(drawer).getByRole("button", { name: "Close" }))
     expect(screen.queryByRole("searchbox")).toBeNull()
 
     fireEvent.keyDown(document.body, { key: "/" })
-    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search operations" }))
+    expect(document.activeElement).toBe(
+      screen.getByRole("searchbox", { name: "Search operations" }),
+    )
   })
 
   it("falls back from the panel to the drawer", () => {

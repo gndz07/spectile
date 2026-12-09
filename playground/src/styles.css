@@ -86,13 +86,8 @@ body {
 
 /* A rebrand done only through tokens: accent, font and radius. */
 .spectile.rebrand {
-  --spectile-color-accent: light-dark(#6a3fc8, #b9a3f5);
-  --spectile-color-accent-hover: light-dark(#52299f, #d4c6fa);
-  --spectile-color-accent-subtle: light-dark(#52299f, #e7ebe9);
+  --spectile-color-accent: light-dark(#6a3fc8, #7a52d6);
   --spectile-color-accent-subtle-bg: light-dark(#ece5fa, #2c2347);
-  --spectile-color-text-on-accent: light-dark(#ffffff, #1d1238);
-  --spectile-color-link: var(--spectile-color-accent);
-  --spectile-color-focus-ring: var(--spectile-color-accent);
   --spectile-font-sans: "Avenir Next", Avenir, "Trebuchet MS", "Gill Sans", sans-serif;
   --spectile-radius-sm: 6px;
   --spectile-radius-md: 10px;

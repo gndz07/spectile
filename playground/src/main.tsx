@@ -47,9 +47,7 @@ const tryItPreference = (value: Settings["tryIt"]): TryItPreference =>
   value === "off" ? false : value
 
 const frameClass = ({ fonts, brand }: Settings) =>
-  [fonts === "system" && "system-fonts", brand === "rebrand" && "rebrand"]
-    .filter(Boolean)
-    .join(" ")
+  [fonts === "system" && "system-fonts", brand === "rebrand" && "rebrand"].filter(Boolean).join(" ")
 
 const frameWidth = ({ width }: Settings) => (width === "full" ? undefined : `${width}px`)
 
@@ -103,8 +101,10 @@ const SpecForm = ({ onLoad }: { onLoad: (url?: string) => void }) => {
 const Playground = () => {
   const [settings, setSettings] = useState(DEFAULTS)
   const [specUrl, setSpecUrl] = useState<string>()
-  const set = <K extends keyof Settings>(name: K) => (value: Settings[K]) =>
-    setSettings((current) => ({ ...current, [name]: value }))
+  const set =
+    <K extends keyof Settings>(name: K) =>
+    (value: Settings[K]) =>
+      setSettings((current) => ({ ...current, [name]: value }))
 
   useEffect(() => {
     const root = document.documentElement

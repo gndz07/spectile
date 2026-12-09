@@ -406,7 +406,8 @@
 .spectile-sidebar-layout {
   display: grid;
   grid-template-columns: var(--spectile-sidebar-width) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: calc(100vh - var(--spectile-sticky-top));
+  min-height: calc(100dvh - var(--spectile-sticky-top));
 }
 
 .spectile[data-navigation="drawer"] .spectile-sidebar-layout {
@@ -421,11 +422,12 @@
 
 .spectile-sidebar-inner {
   position: sticky;
-  top: 0;
+  top: var(--spectile-sticky-top);
   display: flex;
   flex-direction: column;
   gap: var(--spectile-space-3);
-  max-height: 100vh;
+  max-height: calc(100vh - var(--spectile-sticky-top));
+  max-height: calc(100dvh - var(--spectile-sticky-top));
   overflow-y: auto;
   padding: var(--spectile-space-5) var(--spectile-space-4);
 }
@@ -1577,8 +1579,9 @@
 .spectile-panel > .spectile-try-it,
 .spectile-panel-empty {
   position: sticky;
-  top: 0;
-  max-height: 100vh;
+  top: var(--spectile-sticky-top);
+  max-height: calc(100vh - var(--spectile-sticky-top));
+  max-height: calc(100dvh - var(--spectile-sticky-top));
   overflow-y: auto;
   padding: var(--spectile-space-5) var(--spectile-space-6);
 }
@@ -1632,7 +1635,8 @@
   inset: 0;
   max-width: 100vw;
   height: 100vh;
-  max-height: 100vh;
+  height: 100dvh;
+  max-height: none;
   padding: 0;
   border: 0;
   background: var(--spectile-color-surface-raised);
@@ -1859,7 +1863,7 @@
 
 .spectile-top-bar {
   position: sticky;
-  top: 0;
+  top: var(--spectile-sticky-top);
   z-index: 1;
   display: flex;
   align-items: center;
@@ -1965,5 +1969,44 @@
   .spectile-stacked-intro > .spectile-try-it-button {
     order: 1;
     margin-left: 0;
+  }
+}
+
+/* Forced colors drop backgrounds and shadows, so states drawn with them get an edge instead. */
+@media (forced-colors: active) {
+  .spectile-segment[aria-pressed="true"],
+  .spectile-nav-item[data-state="active"],
+  .spectile-stacked-row[data-active] .spectile-stacked-toggle {
+    outline: var(--spectile-focus-width) solid Highlight;
+    outline-offset: calc(var(--spectile-focus-width) * -1);
+  }
+
+  .spectile-tab[aria-selected="true"] {
+    border-bottom-color: Highlight;
+  }
+
+  .spectile-method,
+  .spectile-tag,
+  .spectile-chip {
+    border: var(--spectile-border-width) solid;
+  }
+}
+
+/* On paper: the operation alone, with nothing stuck to the window. */
+@media print {
+  .spectile-sidebar,
+  .spectile-top-bar,
+  .spectile-panel,
+  .spectile-try-it-button,
+  .spectile-inline-try-it,
+  .spectile-search {
+    display: none;
+  }
+
+  .spectile-sidebar-layout,
+  .spectile-operation-page,
+  .spectile-stacked-page {
+    display: block;
+    min-height: 0;
   }
 }

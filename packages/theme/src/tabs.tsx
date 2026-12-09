@@ -57,7 +57,13 @@ export const Tabs = <T extends string>({
   }
   return (
     <div className={className}>
-      <div ref={list} role="tablist" aria-label={label} className="spectile-tabs" onKeyDown={onKeyDown}>
+      <div
+        ref={list}
+        role="tablist"
+        aria-label={label}
+        className="spectile-tabs"
+        onKeyDown={onKeyDown}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.value}

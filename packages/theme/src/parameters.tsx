@@ -1,4 +1,9 @@
-import { type Header, type Parameter as ParameterModel, getMergedSchema, parameterKey } from "@spectile/core"
+import {
+  type Header,
+  type Parameter as ParameterModel,
+  getMergedSchema,
+  parameterKey,
+} from "@spectile/core"
 import { groupParameters, schemaConstraintsLabel, schemaDefaultLabel } from "@spectile/headless"
 import { Parameter, useParameter, useSpectile } from "@spectile/react"
 import { SectionTitle, Tag, TypeWithValues } from "./bits"

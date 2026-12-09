@@ -4,7 +4,7 @@ import { Code, CodeBlock } from "./bits"
 import { Disclosure } from "./presence"
 
 /** A response preview folds nested objects to `{ … }`, so its shape reads at a glance. */
-const foldDepthFor =(usage: ExampleOptions["usage"]) => (usage === "response" ? 1 : undefined)
+const foldDepthFor = (usage: ExampleOptions["usage"]) => (usage === "response" ? 1 : undefined)
 
 /**
  * Inside `Example.Root`: a select for several named examples, the description and the code.

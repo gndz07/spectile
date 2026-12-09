@@ -215,7 +215,9 @@ export const StackedReference = () => {
         <Heading />
         <SearchResultCount />
         <SearchResults>
-          <Navigation.Groups>{(group) => <GroupSection group={group} {...rows} />}</Navigation.Groups>
+          <Navigation.Groups>
+            {(group) => <GroupSection group={group} {...rows} />}
+          </Navigation.Groups>
         </SearchResults>
       </div>
       {hasPanel && (

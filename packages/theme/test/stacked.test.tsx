@@ -91,14 +91,26 @@ describe("stacked layout", () => {
     fireEvent.click(toggle(/Add a pet/))
     fireEvent.click(toggle(/Health/))
     expect(screen.getAllByRole("complementary", { name: "Example and try it" })).toHaveLength(1)
-    expect(toggle(/Health/).closest("section")?.hasAttribute("data-active")).toBe(true)
+    expect(
+      toggle(/Health/)
+        .closest("section")
+        ?.hasAttribute("data-active"),
+    ).toBe(true)
 
     fireEvent.pointerDown(screen.getByRole("heading", { level: 4, name: "Path parameters" }))
-    expect(toggle(/Add a pet/).closest("section")?.hasAttribute("data-active")).toBe(true)
+    expect(
+      toggle(/Add a pet/)
+        .closest("section")
+        ?.hasAttribute("data-active"),
+    ).toBe(true)
     expect(within(panel()).getByRole("combobox", { name: "Response status" })).toBeDefined()
 
     fireEvent.click(toggle(/Add a pet/))
-    expect(toggle(/Health/).closest("section")?.hasAttribute("data-active")).toBe(true)
+    expect(
+      toggle(/Health/)
+        .closest("section")
+        ?.hasAttribute("data-active"),
+    ).toBe(true)
   })
 
   it("scrolls back to a deep link followed a second time", () => {
@@ -122,7 +134,12 @@ describe("stacked layout", () => {
       info: { title: "Petstore", version: "2.1" },
       paths: {
         "/pets": {
-          get: { operationId: "listPets", summary: "List pets", tags: ["pets", "store"], responses: {} },
+          get: {
+            operationId: "listPets",
+            summary: "List pets",
+            tags: ["pets", "store"],
+            responses: {},
+          },
         },
       },
     })

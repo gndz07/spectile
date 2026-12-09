@@ -15,7 +15,13 @@ export const groupLabel = ({ tag, kind }: OperationGroup) =>
 const isSearching = (query: string) => query.trim() !== ""
 
 /** `autoFocus` focuses the field when the dialog around it opens. */
-export const Search = ({ placeholder, autoFocus }: { placeholder: string; autoFocus?: boolean }) => {
+export const Search = ({
+  placeholder,
+  autoFocus,
+}: {
+  placeholder: string
+  autoFocus?: boolean
+}) => {
   const { searchShortcut } = useTheme()
   const { query, setQuery } = useNavigation()
   const input = useRef<HTMLInputElement>(null)

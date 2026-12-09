@@ -31,5 +31,9 @@ export const resolveLayout = ({
   if (tryIt === false) return { layout, navigation, tryIt }
   if (width < BREAKPOINTS.narrow) return { layout, navigation, tryIt: "sheet" }
   if (width < BREAKPOINTS.medium) return { layout, navigation, tryIt: "drawer" }
-  return { layout, navigation, tryIt: tryIt === "panel" && width < BREAKPOINTS.wide ? "drawer" : tryIt }
+  return {
+    layout,
+    navigation,
+    tryIt: tryIt === "panel" && width < BREAKPOINTS.wide ? "drawer" : tryIt,
+  }
 }

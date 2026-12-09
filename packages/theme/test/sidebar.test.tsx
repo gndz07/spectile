@@ -24,7 +24,10 @@ const model = normalize({
                   {
                     title: "Cat",
                     type: "object",
-                    properties: { id: { type: "string", readOnly: true }, name: { type: "string" } },
+                    properties: {
+                      id: { type: "string", readOnly: true },
+                      name: { type: "string" },
+                    },
                   },
                   { title: "Dog", type: "object", properties: { barks: { type: "boolean" } } },
                 ],
@@ -36,7 +39,9 @@ const model = normalize({
           "201": {
             description: "Pet created",
             content: {
-              "application/json": { schema: { type: "object", properties: { id: { type: "string" } } } },
+              "application/json": {
+                schema: { type: "object", properties: { id: { type: "string" } } },
+              },
             },
           },
           "204": { description: "Nothing" },
@@ -60,10 +65,11 @@ describe("sidebar layout", () => {
     expect(screen.getByRole("heading", { name: "Path parameters" })).toBeDefined()
     const body = screen.getByRole("tree", { name: "Request body schema" })
     expect(within(body).getByRole("combobox", { name: "Variant" })).toBeDefined()
-    expect(within(body).getAllByRole("treeitem").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("One of"),
-      expect.stringContaining("name"),
-    ])
+    expect(
+      within(body)
+        .getAllByRole("treeitem")
+        .map((row) => row.textContent),
+    ).toEqual([expect.stringContaining("One of"), expect.stringContaining("name")])
 
     fireEvent.click(within(nav).getByRole("treeitem", { name: /\/health/ }))
     expect(screen.getByRole("heading", { level: 1, name: "/health" })).toBeDefined()
@@ -193,7 +199,9 @@ describe("sidebar layout", () => {
     expect(toggles).toHaveLength(1)
     const [toggle] = toggles
     const parameters = screen.getByRole("heading", { name: "Path parameters" })
-    expect(toggle!.compareDocumentPosition(parameters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      toggle!.compareDocumentPosition(parameters) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(toggle!.getAttribute("aria-expanded")).toBe("false")
     expect(screen.queryByLabelText("user_id *")).toBeNull()
     fireEvent.click(toggle!)

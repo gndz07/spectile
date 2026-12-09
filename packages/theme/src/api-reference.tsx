@@ -1,7 +1,7 @@
 import type { Issue, SpecModel } from "@spectile/core"
 import type { TryItOptions } from "@spectile/headless"
 import { type RenderMarkdown, SpectileProvider, useComposedRefs } from "@spectile/react"
-import { type ComponentPropsWithRef, type ReactNode, useRef } from "react"
+import { type ComponentPropsWithRef, type ReactNode, useMemo, useRef } from "react"
 import { type ThemeSettings, ThemeProvider } from "./context"
 import { type Layout, type TryItPreference, resolveLayout } from "./layout"
 import { defaultRenderMarkdown } from "./markdown"
@@ -85,8 +85,12 @@ export const ApiReference = ({
 }: ApiReferenceProps) => {
   const rootRef = useRef<HTMLDivElement>(null)
   const composedRef = useComposedRefs(ref, rootRef)
-  const resolved = resolveLayout({ layout, tryIt, width: useWidth(rootRef) })
-  const settings: ThemeSettings = { ...resolved, preference: { tryIt }, searchShortcut, logo }
+  const width = useWidth(rootRef)
+  const resolved = useMemo(() => resolveLayout({ layout, tryIt, width }), [layout, tryIt, width])
+  const settings = useMemo<ThemeSettings>(
+    () => ({ ...resolved, preference: { tryIt }, searchShortcut, logo }),
+    [resolved, tryIt, searchShortcut, logo],
+  )
   const content: ContentOptions = { tryItOptions, renderMarkdown }
   return (
     <div

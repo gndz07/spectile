@@ -17,14 +17,18 @@
   --spectile-color-text: light-dark(#16171a, #ededef);
   --spectile-color-text-secondary: light-dark(#5c5f66, #9a9ca5);
   --spectile-color-text-disabled: light-dark(#8f9198, #63666e);
-  --spectile-color-link: light-dark(#2b50d6, #94a8f6);
-  --spectile-color-text-on-accent: light-dark(#ffffff, #ffffff);
-  /* Fills and edges only (3:1); accent-colored text uses link. */
+  /* The brand color, for fills and edges (3:1). The four below follow it; set them to break away. */
   --spectile-color-accent: light-dark(#2b50d6, #3d5fe6);
-  --spectile-color-accent-hover: light-dark(#2241b8, #3354d8);
-  --spectile-color-accent-subtle: light-dark(#2b50d6, #a3b4f8);
+  --spectile-color-accent-hover: color-mix(in srgb, var(--spectile-color-accent), black 14%);
+  /* Accent-colored text, lightened on dark surfaces to stay readable. */
+  --spectile-color-link: light-dark(
+    var(--spectile-color-accent),
+    color-mix(in srgb, var(--spectile-color-accent), white 45%)
+  );
+  --spectile-color-focus-ring: var(--spectile-color-link);
+  --spectile-color-accent-subtle: var(--spectile-color-link);
   --spectile-color-accent-subtle-bg: light-dark(#e8e8e3, #1f2026);
-  --spectile-color-focus-ring: light-dark(#2b50d6, #94a8f6);
+  --spectile-color-text-on-accent: light-dark(#ffffff, #ffffff);
 
   --spectile-color-method-get: light-dark(#15703d, #6ee7a0);
   --spectile-color-method-get-bg: light-dark(#e3f4ea, #172a21);
@@ -64,11 +68,11 @@
   --spectile-color-code-muted: light-dark(#6a6d75, #80838b);
   --spectile-color-code-missing: light-dark(#805300, #f0c060);
 
-  --spectile-font-system-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial,
-    sans-serif;
+  --spectile-font-system-sans:
+    system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   /* Cascadia Mono (Windows 11) matches Segoe UI better than Consolas. */
-  --spectile-font-system-mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas,
-    "Liberation Mono", monospace;
+  --spectile-font-system-mono:
+    ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   --spectile-font-sans: var(--spectile-font-system-sans);
   --spectile-font-mono: var(--spectile-font-system-mono);
   --spectile-font-size-xs: 12px;
@@ -109,10 +113,8 @@
   /* The gap the sheet leaves above it. */
   --spectile-sheet-top: 72px;
   --spectile-logo-height: 24px;
-  /* For reference only: container queries can't read variables, so styles.css repeats these. */
-  --spectile-bp-panel: 1280px;
-  --spectile-bp-sidebar: 960px;
-  --spectile-bp-phone: 600px;
+  /* The height of a fixed header above the reference; the sidebar, panel and top bar stick below it. */
+  --spectile-sticky-top: 0px;
 
   --spectile-radius-sm: 2px;
   --spectile-radius-md: 4px;

@@ -182,7 +182,12 @@ const BodyEditor = () => {
           Reset
         </button>
       </div>
-      <TryIt.Body id={id} className="spectile-input spectile-body-input" rows={8} spellCheck={false} />
+      <TryIt.Body
+        id={id}
+        className="spectile-input spectile-body-input"
+        rows={8}
+        spellCheck={false}
+      />
     </div>
   )
 }
@@ -242,9 +247,7 @@ export const TryItActions = () => {
   return (
     <>
       {missing.length > 0 && (
-        <p className="spectile-missing">
-          Fill in {listNames(missing)} to send.
-        </p>
+        <p className="spectile-missing">Fill in {listNames(missing)} to send.</p>
       )}
       <div className="spectile-actions">
         <SendButton>Send request</SendButton>
@@ -316,7 +319,9 @@ const ResponseResult = () => {
             <CodeBlock text={response.body} label="response body" />
           ) : (
             <p className="spectile-muted">
-              {response.blob ? `Binary body (${response.blob.type || "unknown type"})` : "No content"}
+              {response.blob
+                ? `Binary body (${response.blob.type || "unknown type"})`
+                : "No content"}
             </p>
           )
         ) : (

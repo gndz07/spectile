@@ -59,7 +59,10 @@ describe("ApiReference", () => {
   })
 
   it("sends try-it requests relative to where the spec came from", async () => {
-    loadSpec.mockResolvedValue({ document: { ...document, servers: [{ url: "/v1" }] }, warnings: [] })
+    loadSpec.mockResolvedValue({
+      document: { ...document, servers: [{ url: "/v1" }] },
+      warnings: [],
+    })
     render(<ApiReference spec="https://example.com/specs/openapi.json" />)
     fireEvent.click(await screen.findByRole("tab", { name: "Try it" }))
     fireEvent.click(screen.getByRole("button", { name: "Show curl" }))
@@ -78,9 +81,13 @@ describe("ApiReference", () => {
   it("shows the logo before the API title in both layouts", () => {
     const logo = <img src="logo.svg" alt="Acme" />
     const { rerender } = render(<ApiReference model={normalize(document)} logo={logo} />)
-    expect(screen.getByRole("img", { name: "Acme" }).closest(".spectile-api-heading")).not.toBeNull()
+    expect(
+      screen.getByRole("img", { name: "Acme" }).closest(".spectile-api-heading"),
+    ).not.toBeNull()
     rerender(<ApiReference model={normalize(document)} layout="stacked" logo={logo} />)
-    expect(screen.getByRole("img", { name: "Acme" }).closest(".spectile-stacked-brand")).not.toBeNull()
+    expect(
+      screen.getByRole("img", { name: "Acme" }).closest(".spectile-stacked-brand"),
+    ).not.toBeNull()
   })
 
   it("says so when there are no operations", () => {

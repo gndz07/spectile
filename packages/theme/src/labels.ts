@@ -27,7 +27,9 @@ const typesOf = (node: SchemaNode) => {
 const baseLabel = (model: SpecModel, node: SchemaNode) => {
   const types = typesOf(node)
   if (types.length > 0)
-    return types.map((type) => (type === "array" ? arrayLabel(model, node.items) : type)).join(" or ")
+    return types
+      .map((type) => (type === "array" ? arrayLabel(model, node.items) : type))
+      .join(" or ")
   const kind = (Object.keys(COMPOSITIONS) as (keyof typeof COMPOSITIONS)[]).find(
     (candidate) => node[candidate].length > 0,
   )
