@@ -11,11 +11,13 @@ import {
 } from "../json/read"
 import { issue } from "../json/refs"
 import {
+  type Callback,
   type CodeSample,
   type Encoding,
   type Example,
   type Header,
   type HttpMethod,
+  type Link,
   type MediaType,
   type NormalizedOperation,
   type OperationKind,
@@ -165,6 +167,22 @@ const headers = (context: Context, owner: Located): Header[] =>
     return located ? [{ name, ...parameterFields(context, located) }] : []
   })
 
+const links = (context: Context, response: Located): Link[] =>
+  entries(response.value.links).flatMap(([name]) => {
+    const located = resolveObject(context, appendPointer(response.pointer, "links", name))
+    if (!located) return []
+    const { value } = located
+    return [
+      {
+        name,
+        operationId: asString(value.operationId),
+        operationRef: asString(value.operationRef),
+        description: asString(value.description),
+        parameters: isObject(value.parameters) ? value.parameters : {},
+      },
+    ]
+  })
+
 const responses = (context: Context, operation: Located): Response[] =>
   entries(operation.value.responses).flatMap(([status]) => {
     const located = resolveObject(context, appendPointer(operation.pointer, "responses", status))
@@ -176,8 +194,42 @@ const responses = (context: Context, operation: Located): Response[] =>
         description: asString(located.value.description) ?? "",
         content: mediaTypes(context, located),
         headers: headers(context, located),
+        links: links(context, located),
       },
     ]
+  })
+
+const callbackRequests = (context: Context, name: string, expression: string, item: Located) =>
+  METHODS.flatMap((method): Callback[] => {
+    if (item.value[method] === undefined) return []
+    const located = resolveObject(context, appendPointer(item.pointer, method))
+    if (!located) return []
+    return [
+      {
+        name,
+        expression,
+        method,
+        pointer: located.pointer,
+        summary: asString(located.value.summary),
+        description: asString(located.value.description),
+        deprecated: asBoolean(located.value.deprecated),
+        parameters: mergeParameters(parameterList(context, item), parameterList(context, located)),
+        requestBody:
+          located.value.requestBody === undefined
+            ? undefined
+            : requestBody(context, appendPointer(located.pointer, "requestBody")),
+        responses: responses(context, located),
+      },
+    ]
+  })
+
+const callbacks = (context: Context, operation: Located): Callback[] =>
+  entries(operation.value.callbacks).flatMap(([name]) => {
+    const callback = resolveObject(context, appendPointer(operation.pointer, "callbacks", name))
+    return Object.keys(callback?.value ?? {}).flatMap((expression) => {
+      const item = resolveObject(context, appendPointer(callback!.pointer, expression))
+      return item ? callbackRequests(context, name, expression, item) : []
+    })
   })
 
 const SECTIONS: Record<OperationKind, string> = { operation: "paths", webhook: "webhooks" }
@@ -233,6 +285,7 @@ const operationDraft = (
   security: securityOf(context, item, operation),
   servers: serversOf(context, item, operation),
   codeSamples: codeSamples(operation),
+  callbacks: callbacks(context, operation),
 })
 
 const pathOperations = (context: Context, kind: OperationKind, path: string): OperationDraft[] => {

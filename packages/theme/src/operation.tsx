@@ -1,4 +1,6 @@
+import type { Callback } from "@spectile/core"
 import {
+  Markdown,
   Operation,
   RequestBody,
   useOperation,
@@ -7,7 +9,7 @@ import {
   useRequestBodyMedia,
 } from "@spectile/react"
 import { Fragment } from "react"
-import { DocsLink, Heading, SectionTitle, Tag, mediaTypeLabel } from "./bits"
+import { DocsLink, Heading, SectionTitle, Tag, mediaTypeLabel, statusLabel } from "./bits"
 import { useTheme } from "./context"
 import { LockIcon } from "./icons"
 import { OperationUiProvider } from "./operation-state"
@@ -146,6 +148,59 @@ export const RequestDetails = () => {
   )
 }
 
+const CallbackItem = ({ callback }: { callback: Callback }) => (
+  <div role="listitem" className="spectile-row">
+    <div className="spectile-row-line">
+      <span className="spectile-method" data-method={callback.method}>
+        {callback.method.toUpperCase()}
+      </span>
+      <code className="spectile-path">{callback.expression}</code>
+      <span className="spectile-type">{callback.name}</span>
+      {callback.deprecated && <Tag tone="deprecated">deprecated</Tag>}
+    </div>
+    <Markdown
+      source={callback.description ?? callback.summary}
+      className="spectile-description spectile-prose"
+    />
+    {callback.requestBody?.content.map(
+      (media) =>
+        media.schema && (
+          <SchemaView
+            key={media.mediaType}
+            schema={media.schema}
+            label={`${callback.name} ${media.mediaType} schema`}
+            header={<span className="spectile-media-type">{mediaTypeLabel(media.mediaType)}</span>}
+            usage="response"
+          />
+        ),
+    )}
+    {callback.responses.length > 0 && (
+      <p className="spectile-constraints">
+        Respond with {callback.responses.map(({ status }) => statusLabel(status)).join(", ")}
+      </p>
+    )}
+  </div>
+)
+
+/** Requests the API sends back later, to a URL the original request gave it. */
+export const Callbacks = () => {
+  const { callbacks } = useOperationContext()
+  if (callbacks.length === 0) return null
+  return (
+    <section className="spectile-section">
+      <SectionTitle>Callbacks</SectionTitle>
+      <div role="list" className="spectile-rows">
+        {callbacks.map((callback) => (
+          <CallbackItem
+            key={`${callback.name} ${callback.expression} ${callback.method}`}
+            callback={callback}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
 const OperationDetails = () => {
   const { responses } = useOperationContext()
   return (
@@ -153,6 +208,7 @@ const OperationDetails = () => {
       <TryItPlacement />
       <RequestDetails />
       <Responses responses={responses} />
+      <Callbacks />
     </>
   )
 }

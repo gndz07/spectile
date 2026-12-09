@@ -78,6 +78,45 @@ describe("ApiReference", () => {
     )
   })
 
+  it("lists callbacks and links a response to the operation it leads to", () => {
+    const model = normalize({
+      ...document,
+      info: { title: "Pets", version: "1" },
+      paths: {
+        "/subscriptions": {
+          post: {
+            operationId: "subscribe",
+            callbacks: {
+              onEvent: {
+                "{$request.body#/url}": { post: { description: "Sent per event", responses: {} } },
+              },
+            },
+            responses: {
+              "201": {
+                description: "Subscribed",
+                links: {
+                  pets: { operationId: "listPets", parameters: { id: "$response.body#/id" } },
+                },
+              },
+            },
+          },
+        },
+        "/pets": { get: { operationId: "listPets", summary: "List pets", responses: {} } },
+      },
+    })
+    render(<ApiReference model={model} />)
+    fireEvent.click(screen.getByRole("treeitem", { name: /\/subscriptions/ }))
+    expect(screen.getByRole("heading", { name: "Callbacks" })).toBeDefined()
+    expect(screen.getByText("{$request.body#/url}")).toBeDefined()
+    expect(screen.getByText("Sent per event")).toBeDefined()
+    fireEvent.click(screen.getByRole("button", { name: "201 Created" }))
+    const link = screen.getByRole("link", { name: "List pets" })
+    expect(link.getAttribute("href")).toBe("#listPets")
+    expect(screen.getByRole("list", { name: "Links" }).textContent).toContain(
+      "id = $response.body#/id",
+    )
+  })
+
   it("loads a spec, showing a skeleton meanwhile and its problems after", async () => {
     loadSpec.mockResolvedValue({
       document,

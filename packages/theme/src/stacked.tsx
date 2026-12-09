@@ -7,7 +7,7 @@ import { DocsLink, Heading, SectionOffsetProvider, Tag } from "./bits"
 import { useTheme } from "./context"
 import { useHashNavigation, useOperationHash } from "./hash"
 import { ChevronIcon } from "./icons"
-import { OperationPath, RequestDetails } from "./operation"
+import { Callbacks, OperationPath, RequestDetails } from "./operation"
 import { OperationUiProvider } from "./operation-state"
 import { EmptyPanel, Panel, TryItButton, TryItPlacement } from "./placements"
 import { Collapse } from "./presence"
@@ -72,6 +72,7 @@ const OperationBody = ({ id }: { id: string }) => {
         </div>
         <div className="spectile-stacked-column">
           <Responses responses={responses} />
+          <Callbacks />
         </div>
       </div>
     </div>

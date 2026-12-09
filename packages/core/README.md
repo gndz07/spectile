@@ -73,6 +73,7 @@ Each operation is complete on its own, so you don't need to look anything up:
 - `parameters`: path-level and operation-level parameters, merged (the operation's win).
 - `requestBody`, `responses`: each with its content types, schemas and examples, and for form bodies, the `encoding` of each property.
 - `security`, `servers`: inherited from the top level when the operation doesn't set its own. `security: []` means "no auth".
+- `callbacks`: the requests the API sends back later, each with its `name`, URL `expression`, `method`, `parameters`, `requestBody` and `responses`. Each response also lists its `links`.
 - `codeSamples`: `{ lang, label?, source }` for each entry of `x-codeSamples`.
 
 The model is plain JSON. You can `JSON.stringify` it, cache it, or send it from a server to the browser.

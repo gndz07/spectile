@@ -1,5 +1,6 @@
-import type { Response as ResponseModel } from "@spectile/core"
-import { Response } from "@spectile/react"
+import { type Link, type Response as ResponseModel, findOperation } from "@spectile/core"
+import { operationHash } from "@spectile/headless"
+import { Markdown, Response, useSpectile } from "@spectile/react"
 import { useId, useState } from "react"
 import { SectionTitle, mediaTypeLabel, statusCodeLabel, statusReason, statusTone } from "./bits"
 import { useTheme } from "./context"
@@ -27,6 +28,45 @@ const ResponseBody = ({ response }: { response: ResponseModel }) => {
     </div>
   ))
 }
+
+/** Where the link leads: the operation's page when the spec has it and deep links are on. */
+const LinkTarget = ({ link }: { link: Link }) => {
+  const { model } = useSpectile()
+  const { deepLinks } = useTheme()
+  const target = findOperation(model, link.operationId)
+  const label = target?.summary ?? link.operationId ?? link.operationRef
+  return target && deepLinks ? (
+    <a href={operationHash(target.id)} className="spectile-link">
+      {label}
+    </a>
+  ) : (
+    <span className="spectile-type">{label}</span>
+  )
+}
+
+const expressionText = (value: unknown) =>
+  typeof value === "string" ? value : JSON.stringify(value)
+
+/** What can be called next with values from this response. */
+const Links = ({ links }: { links: Link[] }) =>
+  links.length === 0 ? null : (
+    <div role="list" className="spectile-rows" aria-label="Links">
+      {links.map((link) => (
+        <div key={link.name} role="listitem" className="spectile-row">
+          <div className="spectile-row-line">
+            <span className="spectile-name">{link.name}</span>
+            <LinkTarget link={link} />
+          </div>
+          <Markdown source={link.description} className="spectile-description spectile-prose" />
+          {Object.entries(link.parameters).map(([name, value]) => (
+            <p key={name} className="spectile-constraints">
+              {name} = <code className="spectile-value">{expressionText(value)}</code>
+            </p>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
 
 const sameWords = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -89,6 +129,7 @@ const ResponseItem = ({ response }: { response: ResponseModel }) => {
             </div>
           )}
           <ResponseBody response={response} />
+          <Links links={response.links} />
         </div>
       </Collapse>
     </Response.Root>

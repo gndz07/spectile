@@ -139,12 +139,23 @@ export type RequestBody = {
   content: MediaType[]
 }
 
+/** A request this response makes possible, e.g. fetching what was just created. */
+export type Link = {
+  name: string
+  operationId?: string
+  operationRef?: string
+  description?: string
+  /** Values or runtime expressions such as `$response.body#/id`, by parameter name. */
+  parameters: Record<string, unknown>
+}
+
 export type Response = {
   status: string
   pointer: string
   description: string
   content: MediaType[]
   headers: Header[]
+  links: Link[]
 }
 
 export type SecurityRequirement = { schemes: { name: string; scopes: string[] }[] }
@@ -159,6 +170,20 @@ export type Server = {
 
 /** A webhook is a request the API sends to you, not one you send to it. */
 export type OperationKind = "operation" | "webhook"
+
+/** A request the API sends later, to a URL the original request supplied. `expression` says where, e.g. `{$request.body#/callbackUrl}`. */
+export type Callback = {
+  name: string
+  expression: string
+  method: HttpMethod
+  pointer: string
+  summary?: string
+  description?: string
+  deprecated: boolean
+  parameters: Parameter[]
+  requestBody?: RequestBody
+  responses: Response[]
+}
 
 /** A sample the spec's author wrote, from `x-codeSamples`. */
 export type CodeSample = { lang: string; label?: string; source: string }
@@ -182,6 +207,7 @@ export type NormalizedOperation = {
   security: SecurityRequirement[]
   servers: Server[]
   codeSamples: CodeSample[]
+  callbacks: Callback[]
 }
 
 export type Tag = {

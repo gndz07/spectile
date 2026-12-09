@@ -211,7 +211,7 @@ describe("createTryIt", () => {
     const health = model.operations.find(({ id }) => id === "health")!
     expect(defaultExampleResponse(listUsers)?.status).toBe("200")
     expect(defaultExampleResponse(health)?.status).toBe("204")
-    const empty = { pointer: "", description: "", content: [], headers: [] }
+    const empty = { pointer: "", description: "", content: [], headers: [], links: [] }
     const { content } = listUsers.responses[0]!
     const responses = [
       { ...empty, status: "201" },

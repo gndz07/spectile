@@ -108,6 +108,61 @@ describe("x-tagGroups", () => {
   })
 })
 
+describe("callbacks and links", () => {
+  it("are read with their requests and targets", () => {
+    const [operation] = normalize({
+      openapi: "3.1.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/subscriptions": {
+          post: {
+            callbacks: {
+              onEvent: {
+                "{$request.body#/url}": {
+                  post: {
+                    summary: "Event",
+                    requestBody: {
+                      content: { "application/json": { schema: { type: "object" } } },
+                    },
+                    responses: { "200": { description: "Received" } },
+                  },
+                },
+              },
+            },
+            responses: {
+              "201": {
+                description: "Created",
+                links: {
+                  get: { operationId: "getSubscription", parameters: { id: "$response.body#/id" } },
+                },
+              },
+            },
+          },
+        },
+      },
+    }).operations
+    expect(operation!.callbacks).toMatchObject([
+      {
+        name: "onEvent",
+        expression: "{$request.body#/url}",
+        method: "post",
+        summary: "Event",
+        requestBody: { content: [{ mediaType: "application/json" }] },
+        responses: [{ status: "200" }],
+      },
+    ])
+    expect(operation!.responses[0]!.links).toEqual([
+      {
+        name: "get",
+        operationId: "getSubscription",
+        operationRef: undefined,
+        description: undefined,
+        parameters: { id: "$response.body#/id" },
+      },
+    ])
+  })
+})
+
 describe("x-codeSamples", () => {
   it("are read from either spelling", () => {
     const sample = { lang: "Go", label: "Go SDK", source: "client.Pets()" }
