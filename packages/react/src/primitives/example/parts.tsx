@@ -1,4 +1,9 @@
-import { type Example, type ExampleOptions, type MediaType, exampleFromSchema } from "@spectile/core"
+import {
+  type Example,
+  type ExampleOptions,
+  type MediaType,
+  exampleFromSchema,
+} from "@spectile/core"
 import { useMemo, useState } from "react"
 import { type DescriptionProps, Markdown } from "../../markdown"
 import { useSpectile } from "../../provider"
@@ -23,7 +28,9 @@ export const Root = ({ media, usage, ...props }: RootProps) => {
     if (media.examples.length > 0 || !media.schema) return media.examples
     return [{ name: "example", value: exampleFromSchema(model, media.schema, { usage }) }]
   }, [model, media, usage])
-  const [chosen, select] = useState(0)
+  const [choice, setChoice] = useState({ media, index: 0 })
+  const chosen = choice.media === media ? choice.index : 0
+  const select = (index: number) => setChoice({ media, index })
   const selected = chosen < examples.length ? chosen : 0
   const example = examples[selected]
   if (!example) return null
@@ -58,7 +65,9 @@ export const Select = ({ children, ...props }: SelectProps) => {
   )
 }
 
-export const Summary = (props: TextProps) => <Text value={useExample().example.summary} {...props} />
+export const Summary = (props: TextProps) => (
+  <Text value={useExample().example.summary} {...props} />
+)
 
 export const Description = (props: DescriptionProps) => (
   <Markdown source={useExample().example.description} {...props} />

@@ -14,6 +14,7 @@ export {
   type KeyboardEventLike,
   type ShortcutEventLike,
   type TargetEventLike,
+  clicksOnKey,
   isSearchShortcut,
 } from "./events"
 export { type TextRange, matchRanges } from "./search"

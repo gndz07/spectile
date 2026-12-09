@@ -29,7 +29,7 @@ export const createTryIt = (model: SpecModel, options: TryItOptions = {}) => {
   const { storage, storageKey = defaultStorageKey(model, options.baseUrl) } = options
   const store = createStore<TryItState>({
     ...EMPTY_STATE,
-    credentials: storage ? readCredentials(storage, storageKey) : {},
+    credentials: storage && !options.deferStorage ? readCredentials(storage, storageKey) : {},
   })
   if (storage) {
     let saved = store.getSnapshot().credentials
@@ -50,6 +50,13 @@ export const createTryIt = (model: SpecModel, options: TryItOptions = {}) => {
 
   const setCredential = (name: string, credential: Credential | undefined) =>
     store.setState((state) => withCredential(state, name, credential))
+
+  /** Reads storage again; what was typed since wins. */
+  const restore = () => {
+    const stored = storage ? readCredentials(storage, storageKey) : {}
+    if (Object.keys(stored).length === 0) return
+    store.setState((state) => ({ ...state, credentials: { ...stored, ...state.credentials } }))
+  }
 
   const settingsFor = memoizeLast((credentials: Record<string, Credential>): TryItSettings => ({
     credentials,
@@ -75,6 +82,7 @@ export const createTryIt = (model: SpecModel, options: TryItOptions = {}) => {
     getSnapshot,
     subscribe: store.subscribe,
     setCredential,
+    restore,
     getCredentialProps,
     forOperation,
   }

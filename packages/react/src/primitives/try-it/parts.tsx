@@ -65,11 +65,7 @@ export const Field = ({ field, ref, ...props }: FieldProps) => {
   const tryIt = useTryItContext()
   const composedRef = useComposedRefs(ref, useClearedFiles(tryIt.draft.files[field.name]))
   return (
-    <Primitive
-      as="input"
-      {...mergeProps(tryIt.getFieldProps(field), props)}
-      ref={composedRef}
-    />
+    <Primitive as="input" {...mergeProps(tryIt.getFieldProps(field), props)} ref={composedRef} />
   )
 }
 
@@ -150,7 +146,9 @@ export type CancelProps = PrimitiveProps<"button">
 export const Cancel = (props: CancelProps) => {
   const { result, cancel } = useTryItContext()
   if (result.status !== "pending") return null
-  return <Primitive as="button" {...mergeProps({ type: "button" as const, onClick: cancel }, props)} />
+  return (
+    <Primitive as="button" {...mergeProps({ type: "button" as const, onClick: cancel }, props)} />
+  )
 }
 
 export type ServerProps = PrimitiveProps<"input">
@@ -185,7 +183,7 @@ export type ServerVariableProps = Omit<PrimitiveProps<"input">, "name"> & { name
  * A `<select>` when the variable lists its values, otherwise an `<input>`.
  * Renders nothing when the chosen server has no such variable.
  */
-export const ServerVariable = ({ name, ...props }: ServerVariableProps) => {
+export const ServerVariable = ({ name, children, ...props }: ServerVariableProps) => {
   const { servers } = useOperationContext()
   const tryIt = useTryItContext()
   const variable = servers[tryIt.serverIndex]?.variables[name]
@@ -194,7 +192,7 @@ export const ServerVariable = ({ name, ...props }: ServerVariableProps) => {
   if (!variable.enum) return <Primitive as="input" {...merged} />
   return (
     <Primitive as="select" {...(merged as PrimitiveProps<"select">)}>
-      {props.children ??
+      {children ??
         variable.enum.map((value) => (
           <option key={value} value={value}>
             {value}

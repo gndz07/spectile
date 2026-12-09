@@ -6,7 +6,7 @@ import {
   createNavigation,
   createTryIt,
 } from "@spectile/headless"
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect } from "react"
 import { createRequiredContext } from "./context"
 import { MarkdownContext, type RenderMarkdown, plainText } from "./markdown"
 import { useRecreatedOn } from "./recreated"
@@ -38,8 +38,10 @@ export const SpectileProvider = ({
   const value = useRecreatedOn([model], () => ({
     model,
     navigation: createNavigation(model, { activeId: defaultActiveId }),
-    tryIt: createTryIt(model, tryItOptions),
+    tryIt: createTryIt(model, { ...tryItOptions, deferStorage: true }),
   }))
+  // Stored credentials come in after mounting, so the first render matches the server's.
+  useEffect(() => value.tryIt.restore(), [value.tryIt])
   return (
     <SpectileContext value={value}>
       <MarkdownContext value={renderMarkdown}>{children}</MarkdownContext>

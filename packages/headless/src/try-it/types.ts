@@ -63,6 +63,8 @@ export type TryItOptions = {
   storage?: CredentialStorage
   /** Defaults to `spectile:credentials:` plus the spec's title and a hash of every server it can send to. */
   storageKey?: string
+  /** Leaves reading `storage` to `restore()`, so a first render can match the server's. */
+  deferStorage?: boolean
   /** Milliseconds to wait for a response before giving up. No limit when left out. */
   timeout?: number
 }

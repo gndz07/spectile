@@ -1,5 +1,6 @@
 import { type SchemaRef, findOperation } from "@spectile/core"
 import {
+  type NavigationSnapshot,
   type ReadableStore,
   type SchemaTree,
   type SchemaTreeOptions,
@@ -12,18 +13,31 @@ import { useSpectile } from "./provider"
 
 export type SchemaTreeState = SchemaTree & SchemaTreeSnapshot
 
-export const useStore = <T>(store: ReadableStore<T>) =>
-  useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+const whole = <T>(snapshot: T) => snapshot
+
+/**
+ * The store's snapshot, or the part `select` picks from it; the component then re-renders only
+ * when that part changes. `select` has to return what is in the snapshot, not a new object.
+ */
+export const useStore = <T, S = T>(
+  store: ReadableStore<T>,
+  select: (snapshot: T) => S = whole as (snapshot: T) => S,
+) => {
+  const getSelected = () => select(store.getSnapshot())
+  return useSyncExternalStore(store.subscribe, getSelected, getSelected)
+}
 
 export const useNavigation = () => {
   const { navigation } = useSpectile()
   return { ...navigation, ...useStore(navigation) }
 }
 
+const selectActive = ({ active }: NavigationSnapshot) => active
+
 /** The operation with this id, or the active one when no id is given. */
 export const useOperation = (id?: string) => {
-  const { model } = useSpectile()
-  const { active } = useNavigation()
+  const { model, navigation } = useSpectile()
+  const active = useStore(navigation, selectActive)
   return id === undefined ? active : findOperation(model, id)
 }
 

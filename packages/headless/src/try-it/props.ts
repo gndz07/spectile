@@ -149,6 +149,7 @@ export const credentialProps =
     const current = getCredentials()[name]
     return {
       name: field ? `${name}.${field}` : name,
+      type: field === "username" ? ("text" as const) : ("password" as const),
       value: field ? pairOf(current)[field] : typeof current === "string" ? current : "",
       onChange: (event: InputEventLike) => {
         const next = field

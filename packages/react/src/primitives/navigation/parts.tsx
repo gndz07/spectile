@@ -1,5 +1,12 @@
 import type { NormalizedOperation } from "@spectile/core"
-import { type OperationGroup, groupKey, matchRanges } from "@spectile/headless"
+import {
+  type KeyboardEventLike,
+  type OperationGroup,
+  clicksOnKey,
+  groupKey,
+  itemKey,
+  matchRanges,
+} from "@spectile/headless"
 import { Fragment, type ReactNode, useId } from "react"
 import { useFollowFocus } from "../../focus"
 import { useNavigation } from "../../hooks"
@@ -69,7 +76,9 @@ export const Group = ({ group, ref, ...props }: GroupProps) => {
   const navigation = useNavigation()
   const inTree = useInNavigationTree()
   const labelId = useId()
-  const focusRef = useFollowFocus<HTMLDivElement>(inTree && navigation.focusedId === groupKey(group))
+  const focusRef = useFollowFocus<HTMLDivElement>(
+    inTree && navigation.focusedId === groupKey(group),
+  )
   const composedRef = useComposedRefs(ref, focusRef)
   const ours = inTree
     ? { ...navigation.getGroupProps(group), "aria-labelledby": labelId }
@@ -92,17 +101,33 @@ export const GroupDescription = (props: DescriptionProps) => (
 
 export type GroupToggleProps = PrimitiveProps<"div">
 
-/** The group's heading, which names the group in a tree; clicking it opens or closes the group. */
-export const GroupToggle = (props: GroupToggleProps) => {
-  const { group, labelId } = useNavigationGroupState()
-  const ours = { id: labelId, ...useNavigation().getGroupToggleProps(group) }
-  return <Primitive as="div" {...mergeProps(ours, props)} />
-}
-
 /** Whether the enclosing group is open: its items show. */
 export const useGroupOpen = () => {
   const id = groupKey(useNavigationGroup())
   return useNavigation().rows.find((row) => row.id === id)?.expanded !== false
+}
+
+/**
+ * The group's heading, which names the group in a tree; clicking it opens or closes the group.
+ * Outside a tree it is a button of its own, since no tree row handles the keyboard for it.
+ */
+export const GroupToggle = (props: GroupToggleProps) => {
+  const { group, labelId } = useNavigationGroupState()
+  const inTree = useInNavigationTree()
+  const open = useGroupOpen()
+  const toggle = useNavigation().getGroupToggleProps(group)
+  const standalone = {
+    role: "button",
+    tabIndex: 0,
+    "aria-expanded": open,
+    onKeyDown: (event: KeyboardEventLike) => {
+      if (!clicksOnKey(event)) return
+      event.preventDefault()
+      toggle.onClick()
+    },
+  }
+  const ours = { id: labelId, ...toggle, ...(!inTree && standalone) }
+  return <Primitive as="div" {...mergeProps(ours, props)} />
 }
 
 export type GroupItemsProps = PrimitiveProps<"div"> & {
@@ -128,11 +153,7 @@ export const Item = ({ operation, ref, ...props }: ItemProps) => {
   const navigation = useNavigation()
   const group = useOptionalNavigationGroup()
   const treeGroup = useInNavigationTree() ? group : undefined
-  const rowId = treeGroup
-    ? navigation.rows.find(
-        (row) => row.operation?.id === operation.id && row.parentId === groupKey(treeGroup),
-      )?.id
-    : undefined
+  const rowId = treeGroup && itemKey(treeGroup, operation)
   const focusRef = useFollowFocus<HTMLButtonElement>(
     rowId !== undefined && navigation.focusedId === rowId,
   )
