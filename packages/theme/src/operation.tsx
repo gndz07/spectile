@@ -9,6 +9,7 @@ import {
 import { DocsLink, Heading, SectionTitle, Tag, mediaTypeLabel } from "./bits"
 import { useTheme } from "./context"
 import { OperationUiProvider } from "./operation-state"
+import { Overview } from "./overview"
 import { Parameters } from "./parameters"
 import { Panel, TryItButton, TryItPlacement } from "./placements"
 import { Responses } from "./responses"
@@ -129,7 +130,7 @@ export const OperationPage = () => {
   const operation = useOperation()
   const { tryIt, mainLandmark } = useTheme()
   const Content = mainLandmark ? "main" : "div"
-  if (!operation) return null
+  if (!operation) return <Overview />
   return (
     <OperationUiProvider key={operation.id} operation={operation}>
       <Operation.Root operation={operation} className="spectile-operation-page">

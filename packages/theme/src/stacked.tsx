@@ -215,6 +215,7 @@ export const StackedReference = () => {
     <div className="spectile-stacked-page">
       <div className="spectile-stacked">
         <PageHeader />
+        <Info.Description className="spectile-description spectile-prose" />
         <SearchResultCount />
         <SearchResults>
           <Navigation.Groups>

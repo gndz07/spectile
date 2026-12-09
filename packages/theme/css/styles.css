@@ -932,6 +932,13 @@
   color: var(--spectile-color-link);
 }
 
+.spectile-overview-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spectile-space-4);
+}
+
 .spectile-operation-description {
   font-size: var(--spectile-font-size-lg);
 }

@@ -5,7 +5,7 @@ import { type ComponentPropsWithRef, type ReactNode, useMemo, useRef } from "rea
 import { type ThemeSettings, ThemeProvider } from "./context"
 import { type Layout, type TryItPreference, resolveLayout } from "./layout"
 import { defaultRenderMarkdown } from "./markdown"
-import { firstOperationId } from "./hash"
+import { initialOperationId } from "./hash"
 import { Reference } from "./reference"
 import { LoadFailed, Loading, NoOperations, Warnings } from "./states"
 import { type SpecInput, specUrl, useSpec } from "./use-spec"
@@ -55,7 +55,7 @@ const Ready = ({
 }: ReadyProps) => (
   <SpectileProvider
     model={model}
-    defaultActiveId={firstOperationId(model)}
+    defaultActiveId={initialOperationId(model)}
     tryItOptions={tryItOptions}
     renderMarkdown={renderMarkdown}
   >

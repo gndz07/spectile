@@ -32,7 +32,13 @@ describe("ApiReference", () => {
       tryIt: "panel",
       theme: "dark",
     })
+    expect(screen.getByRole("heading", { level: 1, name: "Pets" })).toBeDefined()
+    expect(screen.getByText("pets").tagName).toBe("STRONG")
+    fireEvent.click(screen.getByRole("treeitem", { name: /\/pets/ }))
     expect(screen.getByRole("heading", { level: 1, name: "/pets" })).toBeDefined()
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }))
+    expect(screen.getByRole("heading", { level: 1, name: "Pets" })).toBeDefined()
+    expect(window.location.hash).toBe("")
   })
 
   it("loads a spec, showing a skeleton meanwhile and its problems after", async () => {
@@ -61,7 +67,7 @@ describe("ApiReference", () => {
     render(<ApiReference spec="/missing.json" />)
     expect((await screen.findByRole("alert")).textContent).toContain("404 Not Found")
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
-    expect(await screen.findByRole("heading", { level: 1, name: "/pets" })).toBeDefined()
+    expect(await screen.findByRole("heading", { level: 1, name: "Pets" })).toBeDefined()
     expect(loadSpec).toHaveBeenCalledTimes(2)
   })
 
@@ -71,7 +77,8 @@ describe("ApiReference", () => {
       warnings: [],
     })
     render(<ApiReference spec="https://example.com/specs/openapi.json" />)
-    fireEvent.click(await screen.findByRole("tab", { name: "Try it" }))
+    fireEvent.click(await screen.findByRole("treeitem", { name: /\/pets/ }))
+    fireEvent.click(screen.getByRole("tab", { name: "Try it" }))
     fireEvent.click(screen.getByRole("button", { name: "Show curl" }))
     expect(screen.getByLabelText("curl").textContent).toContain("'https://example.com/v1/pets'")
   })

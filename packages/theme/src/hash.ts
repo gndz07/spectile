@@ -2,9 +2,20 @@ import { type SpecModel, findOperation } from "@spectile/core"
 import { isSearchShortcut, operationHash, parseOperationHash } from "@spectile/headless"
 import { useSpectile } from "@spectile/react"
 import { useCallback, useEffect, useLayoutEffect } from "react"
+import { hasOverview } from "./overview"
 
-export const firstOperationId = (model: SpecModel) =>
-  model.operations[0]?.id ?? model.webhooks[0]?.id
+const firstOperationId = (model: SpecModel) => model.operations[0]?.id ?? model.webhooks[0]?.id
+
+/** What shows before anything is picked: the overview (no operation) when there is one, else the first operation. */
+export const initialOperationId = (model: SpecModel) =>
+  hasOverview(model) ? undefined : firstOperationId(model)
+
+/** Drops the hash, adding a history entry. */
+export const clearOperationHash = () => {
+  if (!window.location.hash) return
+  const { pathname, search } = window.location
+  window.history.pushState(window.history.state, "", pathname + search)
+}
 
 /** The operation `#operationId` in the page URL names, if any. Browser only. */
 const hashOperationId = (model: SpecModel) =>
@@ -31,8 +42,8 @@ const isSameHashClick = (event: MouseEvent) => {
 /**
  * Opens the operation the hash names: once after mounting, so the first render is the same on the
  * server and in the browser, then whenever someone follows a deep link on the page, including a
- * second time. With `firstWhenEmpty`, a URL without a hash shows the first operation, which is
- * where Back ends up once every picked operation has been stepped through.
+ * second time. With `firstWhenEmpty`, a URL without a hash shows what the reference opened on,
+ * which is where Back ends up once every picked operation has been stepped through.
  */
 export const useHashNavigation = (
   onNavigate?: (id: string) => void,
@@ -41,9 +52,11 @@ export const useHashNavigation = (
   const { model, navigation } = useSpectile()
   const { setActive } = navigation
   const onHashChange = useCallback(() => {
-    const empty = firstWhenEmpty && !window.location.hash
-    const id = hashOperationId(model) ?? (empty ? firstOperationId(model) : undefined)
-    if (!id) return
+    const id = hashOperationId(model)
+    if (!id) {
+      if (firstWhenEmpty && !window.location.hash) setActive(initialOperationId(model))
+      return
+    }
     setActive(id)
     onNavigate?.(id)
   }, [model, setActive, onNavigate, firstWhenEmpty])

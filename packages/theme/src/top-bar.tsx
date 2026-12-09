@@ -12,8 +12,9 @@ import { ApiHeading, OperationNavigation } from "./sidebar"
 const Breadcrumb = () => {
   const { model } = useSpectile()
   const { active } = useNavigation()
-  const group = active && firstGroupOf(model, active.id)
-  if (!active || !group) return null
+  const group = active ? firstGroupOf(model, active.id) : undefined
+  if (!active) return <p className="spectile-breadcrumb">Overview</p>
+  if (!group) return null
   return (
     <p className="spectile-breadcrumb">
       {groupLabel(group)}

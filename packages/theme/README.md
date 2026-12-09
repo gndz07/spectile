@@ -78,6 +78,10 @@ Every other prop goes to the root `<div>`, so `className`, `style`, `id` and `da
 
 `storage: sessionStorage` keeps the credentials people type in until the tab closes; without it, a reload clears them.
 
+### Overview
+
+When the spec has an `info.description` or security schemes, the sidebar layout opens on an overview: the description, the servers and how to authenticate. An "Overview" entry above the operations leads back to it. Without either, the reference opens on the first operation. The stacked layout shows the description under its title.
+
 ### Deep links
 
 Picking an operation writes `#operationId` to the URL, and a link to `#operationId` opens it. In the sidebar layout each pick adds a history entry, so Back returns to the operation before. In the stacked layout, where rows open in place, the current entry is replaced, and a linked operation also scrolls into view. A hash in the URL when the page loads is applied right after the reference mounts, so a server render and the browser's first render match.

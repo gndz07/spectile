@@ -1,7 +1,8 @@
-import { Info, Navigation, Operation } from "@spectile/react"
+import { Info, Navigation, Operation, useNavigation, useSpectile } from "@spectile/react"
 import type { ReactNode } from "react"
 import { useTheme } from "./context"
-import { writeOperationHash } from "./hash"
+import { clearOperationHash, writeOperationHash } from "./hash"
+import { hasOverview } from "./overview"
 import { Collapse } from "./presence"
 import { Search, SearchResultCount, SearchResults, groupLabel } from "./search"
 
@@ -47,6 +48,28 @@ const OperationTree = ({ onSelect }: { onSelect?: () => void }) => (
   </Navigation.Tree>
 )
 
+/** Back to the API's description; only for specs that have an overview, and hidden while searching. */
+const OverviewLink = ({ onSelect }: { onSelect?: () => void }) => {
+  const { model } = useSpectile()
+  const { active, query, setActive } = useNavigation()
+  if (!hasOverview(model) || query.trim() !== "") return null
+  return (
+    <button
+      type="button"
+      className="spectile-nav-item spectile-nav-overview"
+      aria-current={active ? undefined : "page"}
+      data-state={active ? "inactive" : "active"}
+      onClick={() => {
+        setActive(undefined)
+        clearOperationHash()
+        onSelect?.()
+      }}
+    >
+      Overview
+    </button>
+  )
+}
+
 /** Search, a live result count and the operations grouped by tag. `onSelect` runs after a pick. */
 export const OperationNavigation = ({
   onSelect,
@@ -58,6 +81,7 @@ export const OperationNavigation = ({
   <>
     <Search placeholder="Search" autoFocus={autoFocusSearch} />
     <SearchResultCount />
+    <OverviewLink onSelect={onSelect} />
     <SearchResults>
       <OperationTree onSelect={onSelect} />
     </SearchResults>
