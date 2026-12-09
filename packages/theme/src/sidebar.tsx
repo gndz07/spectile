@@ -1,7 +1,7 @@
 import { Info, Navigation, Operation, useNavigation, useSpectile } from "@spectile/react"
 import type { ReactNode } from "react"
 import { useTheme } from "./context"
-import { clearOperationHash, writeOperationHash } from "./hash"
+import { useOperationHash } from "./hash"
 import { hasOverview } from "./overview"
 import { Collapse } from "./presence"
 import { Search, SearchResultCount, SearchResults, groupLabel } from "./search"
@@ -14,44 +14,48 @@ const GroupItems = ({ children }: { children: ReactNode }) => (
   </Collapse>
 )
 
-const OperationTree = ({ onSelect }: { onSelect?: () => void }) => (
-  <Navigation.Tree className="spectile-nav" aria-label="Operations">
-    <Navigation.Groups>
-      {(group) => (
-        <Navigation.Group group={group} className="spectile-nav-group">
-          <Navigation.GroupToggle className="spectile-nav-heading">
-            {groupLabel(group)}
-          </Navigation.GroupToggle>
-          <GroupItems>
-            {group.operations.map((operation) => (
-              <Navigation.Item
-                key={operation.id}
-                operation={operation}
-                className="spectile-nav-item"
-                onClick={() => {
-                  writeOperationHash(operation.id, { push: true })
-                  onSelect?.()
-                }}
-              >
-                <Operation.Method className="spectile-method" />
-                <Navigation.Highlight
-                  text={operation.summary ?? operation.path}
-                  className="spectile-nav-label"
-                  data-mono={operation.summary ? undefined : ""}
-                />
-              </Navigation.Item>
-            ))}
-          </GroupItems>
-        </Navigation.Group>
-      )}
-    </Navigation.Groups>
-  </Navigation.Tree>
-)
+const OperationTree = ({ onSelect }: { onSelect?: () => void }) => {
+  const hash = useOperationHash()
+  return (
+    <Navigation.Tree className="spectile-nav" aria-label="Operations">
+      <Navigation.Groups>
+        {(group) => (
+          <Navigation.Group group={group} className="spectile-nav-group">
+            <Navigation.GroupToggle className="spectile-nav-heading">
+              {groupLabel(group)}
+            </Navigation.GroupToggle>
+            <GroupItems>
+              {group.operations.map((operation) => (
+                <Navigation.Item
+                  key={operation.id}
+                  operation={operation}
+                  className="spectile-nav-item"
+                  onClick={() => {
+                    hash.write(operation.id, { push: true })
+                    onSelect?.()
+                  }}
+                >
+                  <Operation.Method className="spectile-method" />
+                  <Navigation.Highlight
+                    text={operation.summary ?? operation.path}
+                    className="spectile-nav-label"
+                    data-mono={operation.summary ? undefined : ""}
+                  />
+                </Navigation.Item>
+              ))}
+            </GroupItems>
+          </Navigation.Group>
+        )}
+      </Navigation.Groups>
+    </Navigation.Tree>
+  )
+}
 
 /** Back to the API's description; only for specs that have an overview, and hidden while searching. */
 const OverviewLink = ({ onSelect }: { onSelect?: () => void }) => {
   const { model } = useSpectile()
   const { active, query, setActive } = useNavigation()
+  const hash = useOperationHash()
   if (!hasOverview(model) || query.trim() !== "") return null
   return (
     <button
@@ -61,7 +65,7 @@ const OverviewLink = ({ onSelect }: { onSelect?: () => void }) => {
       data-state={active ? "inactive" : "active"}
       onClick={() => {
         setActive(undefined)
-        clearOperationHash()
+        hash.clear()
         onSelect?.()
       }}
     >

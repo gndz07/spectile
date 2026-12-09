@@ -1,7 +1,13 @@
 import type { Issue, SpecModel } from "@spectile/core"
-import type { TryItOptions } from "@spectile/headless"
-import { type RenderMarkdown, SpectileProvider, useComposedRefs } from "@spectile/react"
-import { type ComponentPropsWithRef, type ReactNode, useMemo, useRef } from "react"
+import type { NavigationSnapshot, TryItOptions } from "@spectile/headless"
+import {
+  type RenderMarkdown,
+  SpectileProvider,
+  useComposedRefs,
+  useSpectile,
+  useStore,
+} from "@spectile/react"
+import { type ComponentPropsWithRef, type ReactNode, useEffect, useMemo, useRef } from "react"
 import { type ThemeSettings, ThemeProvider } from "./context"
 import { type Layout, type TryItPreference, resolveLayout } from "./layout"
 import { defaultRenderMarkdown } from "./markdown"
@@ -29,6 +35,12 @@ type Options = {
   headingLevel?: 1 | 2 | 3
   /** `false` when the page has a `<main>` of its own around the reference. */
   mainLandmark?: boolean
+  /** `false` leaves the URL's hash alone, e.g. when a router owns the URL. */
+  deepLinks?: boolean
+  /** The operation to show, by id, for a router that gives each operation a URL. Sidebar layout. */
+  operationId?: string
+  /** Called when the reader picks an operation, or the overview (`undefined`). Sidebar layout. */
+  onOperationChange?: (operationId: string | undefined) => void
 }
 
 type Source =
@@ -41,7 +53,30 @@ type Source =
 
 export type ApiReferenceProps = Options & Source & Omit<ComponentPropsWithRef<"div">, "children">
 
-type ContentOptions = Pick<Options, "tryItOptions" | "renderMarkdown" | "showWarnings">
+type ContentOptions = Pick<
+  Options,
+  "tryItOptions" | "renderMarkdown" | "showWarnings" | "operationId" | "onOperationChange"
+>
+
+const selectActiveId = ({ activeId }: NavigationSnapshot) => activeId
+
+/** Shows `operationId` when it changes, and reports the operations the reader picks. */
+const RouterSync = ({ operationId, onOperationChange }: ContentOptions) => {
+  const { navigation } = useSpectile()
+  const activeId = useStore(navigation, selectActiveId)
+  const reported = useRef(activeId)
+  useEffect(() => {
+    if (operationId === undefined) return
+    reported.current = operationId
+    navigation.setActive(operationId)
+  }, [operationId, navigation])
+  useEffect(() => {
+    if (activeId === reported.current) return
+    reported.current = activeId
+    onOperationChange?.(activeId)
+  }, [activeId, onOperationChange])
+  return null
+}
 
 type ReadyProps = ContentOptions & { model: SpecModel; warnings?: Issue[] }
 
@@ -52,13 +87,16 @@ const Ready = ({
   tryItOptions,
   renderMarkdown,
   showWarnings,
+  operationId,
+  onOperationChange,
 }: ReadyProps) => (
   <SpectileProvider
     model={model}
-    defaultActiveId={initialOperationId(model)}
+    defaultActiveId={operationId ?? initialOperationId(model)}
     tryItOptions={tryItOptions}
     renderMarkdown={renderMarkdown}
   >
+    <RouterSync operationId={operationId} onOperationChange={onOperationChange} />
     {showWarnings && warnings.length > 0 && <Warnings warnings={warnings} />}
     {model.operations.length + model.webhooks.length > 0 ? <Reference /> : <NoOperations />}
   </SpectileProvider>
@@ -93,6 +131,9 @@ export const ApiReference = ({
   showWarnings = false,
   headingLevel = 1,
   mainLandmark = true,
+  deepLinks = true,
+  operationId,
+  onOperationChange,
   className,
   ref,
   ...props
@@ -109,10 +150,17 @@ export const ApiReference = ({
       logo,
       headingLevel,
       mainLandmark,
+      deepLinks,
     }),
-    [resolved, tryIt, searchShortcut, logo, headingLevel, mainLandmark],
+    [resolved, tryIt, searchShortcut, logo, headingLevel, mainLandmark, deepLinks],
   )
-  const content: ContentOptions = { tryItOptions, renderMarkdown, showWarnings }
+  const content: ContentOptions = {
+    tryItOptions,
+    renderMarkdown,
+    showWarnings,
+    operationId,
+    onOperationChange,
+  }
   return (
     <div
       {...props}

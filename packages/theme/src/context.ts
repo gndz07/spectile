@@ -8,6 +8,8 @@ export type ThemeSettings = ResolvedLayout & {
   logo?: ReactNode
   /** The level of the page's title; every other heading counts down from it. */
   headingLevel: 1 | 2 | 3
+  /** Whether the reference reads and writes `#operationId` in the URL. */
+  deepLinks: boolean
   /** Whether the operation's content is the page's `<main>`. */
   mainLandmark: boolean
 }

@@ -2,6 +2,7 @@ import { type SpecModel, findOperation } from "@spectile/core"
 import { isSearchShortcut, operationHash, parseOperationHash } from "@spectile/headless"
 import { useSpectile } from "@spectile/react"
 import { useCallback, useEffect, useLayoutEffect } from "react"
+import { useTheme } from "./context"
 import { hasOverview } from "./overview"
 
 const firstOperationId = (model: SpecModel) => model.operations[0]?.id ?? model.webhooks[0]?.id
@@ -11,7 +12,7 @@ export const initialOperationId = (model: SpecModel) =>
   hasOverview(model) ? undefined : firstOperationId(model)
 
 /** Drops the hash, adding a history entry. */
-export const clearOperationHash = () => {
+const clearOperationHash = () => {
   if (!window.location.hash) return
   const { pathname, search } = window.location
   window.history.pushState(window.history.state, "", pathname + search)
@@ -25,11 +26,17 @@ const hashOperationId = (model: SpecModel) =>
  * Writes `#operationId`. `push` adds a history entry, so Back returns to the operation before;
  * without it the current entry is replaced. Only called on user choice, never on load.
  */
-export const writeOperationHash = (id: string, { push = false } = {}) => {
+const writeOperationHash = (id: string, { push = false } = {}) => {
   const hash = operationHash(id)
   if (hash === window.location.hash) return
   window.history[push ? "pushState" : "replaceState"](window.history.state, "", hash)
 }
+
+const NO_LINKS = { write: () => {}, clear: () => {} }
+
+/** Writes and clears the URL's hash, or does nothing with `deepLinks` off. */
+export const useOperationHash = () =>
+  useTheme().deepLinks ? { write: writeOperationHash, clear: clearOperationHash } : NO_LINKS
 
 /** A plain click on a link to the hash the page already has, which fires no `hashchange`. */
 const isSameHashClick = (event: MouseEvent) => {
@@ -51,7 +58,9 @@ export const useHashNavigation = (
 ) => {
   const { model, navigation } = useSpectile()
   const { setActive } = navigation
+  const { deepLinks } = useTheme()
   const onHashChange = useCallback(() => {
+    if (!deepLinks) return
     const id = hashOperationId(model)
     if (!id) {
       if (firstWhenEmpty && !window.location.hash) setActive(initialOperationId(model))
@@ -59,7 +68,7 @@ export const useHashNavigation = (
     }
     setActive(id)
     onNavigate?.(id)
-  }, [model, setActive, onNavigate, firstWhenEmpty])
+  }, [model, setActive, onNavigate, firstWhenEmpty, deepLinks])
   useLayoutEffect(onHashChange, [onHashChange])
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

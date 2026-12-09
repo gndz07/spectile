@@ -88,6 +88,22 @@ Picking an operation writes `#operationId` to the URL, and a link to `#operation
 
 The hash belongs to the reference, so don't combine it with a hash-based router on the same page.
 
+### With a router
+
+To give each operation a URL of its own, turn the hash off and connect the reference to your router. `operationId` is shown whenever it changes, and `onOperationChange` is called when the reader picks another operation (or the overview, as `undefined`). Both apply to the sidebar layout.
+
+```tsx
+const { operationId } = useParams()
+const navigate = useNavigate()
+
+<ApiReference
+  spec={url}
+  deepLinks={false}
+  operationId={operationId}
+  onOperationChange={(id) => navigate(id ? `/reference/${id}` : "/reference")}
+/>
+```
+
 ## Layouts and widths
 
 `layout` and `tryIt` are preferences. The reference measures its own width, not the window's, and falls back when there isn't room:

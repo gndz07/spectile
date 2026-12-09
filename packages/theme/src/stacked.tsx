@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { DocsLink, Heading, SectionOffsetProvider, Tag } from "./bits"
 import { useTheme } from "./context"
-import { useHashNavigation, writeOperationHash } from "./hash"
+import { useHashNavigation, useOperationHash } from "./hash"
 import { ChevronIcon } from "./icons"
 import { OperationPath, RequestDetails } from "./operation"
 import { OperationUiProvider } from "./operation-state"
@@ -204,8 +204,9 @@ export const StackedReference = () => {
     [model],
   )
   useHashNavigation(navigate)
+  const hash = useOperationHash()
   const toggle = (key: string, id: string) => {
-    if (!open.has(key)) writeOperationHash(id)
+    if (!open.has(key)) hash.write(id)
     setOpen(toggled(open, key))
   }
   const activate = (key: string) => setOpen((rows) => raised(rows, key))

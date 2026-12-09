@@ -1,6 +1,6 @@
 import { normalize } from "@spectile/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiReference } from "../src"
 
 const model = normalize({
@@ -83,6 +83,18 @@ describe("sidebar layout", () => {
     fireEvent.click(screen.getByRole("treeitem", { name: /\/health/ }))
     expect(window.history.length).toBe(entries + 1)
     expect(screen.getByRole("tab", { name: "Try it" }).getAttribute("aria-selected")).toBe("true")
+  })
+
+  it("lets a router own the URL", () => {
+    const onOperationChange = vi.fn()
+    const props = { model, deepLinks: false, onOperationChange }
+    const { rerender } = render(<ApiReference {...props} operationId="health" />)
+    expect(screen.getByRole("heading", { level: 1, name: "/health" })).toBeDefined()
+    fireEvent.click(screen.getByRole("treeitem", { name: /Add a pet/ }))
+    expect(onOperationChange).toHaveBeenCalledExactlyOnceWith("addPet")
+    expect(window.location.hash).toBe("")
+    rerender(<ApiReference {...props} operationId="health" />)
+    expect(screen.getByRole("heading", { level: 1, name: "Add a pet" })).toBeDefined()
   })
 
   it("follows the page's heading level and main landmark", () => {
