@@ -47,14 +47,16 @@ const GLOB_CHARACTERS = /[[\]{}]/
 
 /** curl reads `[]` and `{}` in a URL as ranges and sets; placeholders are not real URL text yet. */
 const globFlag = (url: string, placeholders: string[] = []) =>
-  GLOB_CHARACTERS.test(placeholders.reduce((rest, placeholder) => rest.replaceAll(placeholder, ""), url))
+  GLOB_CHARACTERS.test(
+    placeholders.reduce((rest, placeholder) => rest.replaceAll(placeholder, ""), url),
+  )
     ? "--globoff "
     : ""
 
 /** Multipart bodies are passed as form parts, so curl writes its own boundary. */
-export const toCurl = ({ method, url, headers, body, form, placeholders }: HttpRequest) =>
+export const toCurl = ({ method, url, headers, body = [], form, placeholders }: HttpRequest) =>
   [
-    `curl ${globFlag(url, placeholders)}${methodFlag(method, form !== undefined || typeof body === "string")}${quote(url)}`,
+    `curl ${globFlag(url, placeholders)}${methodFlag(method, form !== undefined || body.length > 0)}${quote(url)}`,
     ...Object.entries(headers)
       .filter(([name]) => !form || !isContentType(name))
       .map(([name, value]) => `-H ${quote(`${name}: ${value}`)}`),
@@ -62,5 +64,7 @@ export const toCurl = ({ method, url, headers, body, form, placeholders }: HttpR
       ? form.map(formArgument)
       : typeof body === "string"
         ? [`--data-raw ${quote(body)}`]
-        : []),
+        : body.flatMap((chunk) =>
+            typeof chunk === "string" ? [] : [`--data-binary ${quote(`@${chunk.name}`)}`],
+          )),
   ].join(" \\\n  ")

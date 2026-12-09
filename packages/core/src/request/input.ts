@@ -1,19 +1,24 @@
 import { isObject } from "../json/read"
 import type { MediaType, Parameter, SchemaRef, SpecModel } from "../model"
 import { exampleFromSchema } from "../schema/example"
-import { getSchema } from "../schema/get"
+import { getMergedSchema } from "../schema/merge"
 import { bodyFields } from "./fields"
 import { isJsonMediaType } from "./media-type"
 import { toText } from "./parameters"
 
+const isPlainItem = (item: unknown) =>
+  (typeof item !== "object" || item === null) && !/[,[]/.test(String(item))
+
+/** Arrays read `a,b`; ones holding objects or commas are written as JSON so they parse back. */
 const inputText = (value: unknown) => {
   if (value === undefined || value === null) return ""
-  return Array.isArray(value) ? value.map(toText).join(",") : toText(value)
+  if (!Array.isArray(value)) return toText(value)
+  return value.every(isPlainItem) ? value.map(toText).join(",") : JSON.stringify(value)
 }
 
 /** The parameter's example, default or first enum value, as text for an input. */
 export const parameterExample = (model: SpecModel, parameter: Parameter) => {
-  const node = parameter.schema && getSchema(model, parameter.schema)
+  const node = parameter.schema && getMergedSchema(model, parameter.schema)
   return inputText(
     parameter.examples[0]?.value ?? node?.examples[0] ?? node?.default ?? node?.enum?.[0],
   )
@@ -41,14 +46,27 @@ export const fieldExamples = (model: SpecModel, media: MediaType): Record<string
   )
 }
 
-/** Turns typed text into the value a schema expects: comma-separated arrays, JSON objects. */
+const jsonArray = (text: string) => {
+  if (!text.trim().startsWith("[")) return undefined
+  try {
+    const value: unknown = JSON.parse(text)
+    return Array.isArray(value) ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Turns typed text into the value a schema expects: comma-separated or JSON arrays, JSON objects. */
 export const parseSchemaInput = (model: SpecModel, schema: SchemaRef | undefined, text: string) => {
-  const types = schema ? getSchema(model, schema).types : []
+  const types = schema ? getMergedSchema(model, schema).types : []
   if (types.includes("array")) {
-    return text
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean)
+    return (
+      jsonArray(text) ??
+      text
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    )
   }
   if (types.includes("object")) {
     try {

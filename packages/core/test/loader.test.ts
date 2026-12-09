@@ -77,6 +77,25 @@ describe("loadSpec", () => {
     })
   })
 
+  it("says why a spec URL could not be loaded", async () => {
+    const url = "https://specs.example.com/missing.json"
+    const notFound = vi.fn<typeof fetch>(
+      async () => new Response("", { status: 404, statusText: "Not Found" }),
+    )
+    await expect(loadSpec(url, { fetch: notFound })).rejects.toThrow(
+      `Couldn't fetch ${url}: 404 Not Found`,
+    )
+    const offline = vi.fn<typeof fetch>(async () => {
+      throw new TypeError("Failed to fetch")
+    })
+    await expect(loadSpec(url, { fetch: offline })).rejects.toThrow(
+      `Couldn't fetch ${url}: Failed to fetch`,
+    )
+    await expect(loadSpec(url, { resolveExternal: false })).rejects.toThrow(
+      "resolveExternal is false",
+    )
+  })
+
   it("rejects input that is not an API description", async () => {
     await expect(loadSpec({ hello: "world" })).rejects.toThrow()
   })

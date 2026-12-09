@@ -1,5 +1,5 @@
 import { isObject } from "../json/read"
-import type { SchemaNode, SchemaRef, SpecModel } from "../model"
+import type { Constraints, SchemaNode, SchemaRef, SpecModel } from "../model"
 import { getSchema } from "./get"
 import { getMergedSchema, mergeAllOf } from "./merge"
 
@@ -64,6 +64,15 @@ const declaredValue = (node: SchemaNode) =>
         ? node.default
         : node.enum?.[0]
 
+/** The smallest whole number the bounds allow, else 0. */
+const numberWithin = ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }: Constraints) => {
+  const low = minimum ?? (exclusiveMinimum === undefined ? undefined : exclusiveMinimum + 1)
+  const high = maximum ?? (exclusiveMaximum === undefined ? undefined : exclusiveMaximum - 1)
+  return low ?? (high !== undefined && high < 0 ? high : 0)
+}
+
+const isNull = ({ types }: SchemaNode) => types.length === 1 && types[0] === "null"
+
 type Path = { ancestors: ReadonlySet<string>; circular: number }
 
 /**
@@ -85,14 +94,19 @@ export const exampleFromSchema = (
 
   const build = (ref: SchemaRef, path: Path, name?: string): unknown => {
     if (path.ancestors.has(ref.pointer) || path.circular >= MAX_CIRCULAR_DEPTH) return undefined
-    const node = mergeAllOf(model, getSchema(model, ref), path.ancestors)
-    const declared = declaredValue(node)
-    if (declared !== undefined) return declared
-
+    const own = getSchema(model, ref)
+    const node = mergeAllOf(model, own, path.ancestors)
     const inner: Path = {
       ancestors: new Set([...path.ancestors, ref.pointer]),
       circular: path.circular + (ref.circular ? 1 : 0),
     }
+    const declared = declaredValue(node)
+    // An example inherited from an `allOf` part doesn't know the properties the other parts add.
+    if (isObject(declared) && own.allOf.length > 0 && declaredValue(own) === undefined) {
+      return { ...objectOf(node, inner), ...shown(node, declared) }
+    }
+    if (declared !== undefined) return declared
+
     const child = (schema: SchemaRef) => build(schema, inner)
     const sameName = (schema: SchemaRef) => build(schema, inner, name)
     const type = node.types.find((candidate) => candidate !== "null")
@@ -107,7 +121,8 @@ export const exampleFromSchema = (
         ? Object.assign({}, ...objects)
         : parts.find((part) => part !== undefined)
     }
-    const choice = node.oneOf[0] ?? node.anyOf[0]
+    const variants = [...node.oneOf, ...node.anyOf]
+    const choice = variants.find((variant) => !isNull(getSchema(model, variant))) ?? variants[0]
     if (choice && node.properties.length === 0) return sameName(choice)
 
     switch (type ?? (node.properties.length > 0 ? "object" : undefined)) {
@@ -121,7 +136,7 @@ export const exampleFromSchema = (
         return (node.format && STRING_FORMATS[node.format]) ?? stringFromName(name) ?? "text"
       case "integer":
       case "number":
-        return node.constraints.minimum ?? 0
+        return numberWithin(node.constraints)
       case "boolean":
         return true
       default:
@@ -129,10 +144,19 @@ export const exampleFromSchema = (
     }
   }
 
+  const isHidden = (schema: SchemaRef) => hidden(getMergedSchema(model, schema))
+
+  const shown = (node: SchemaNode, example: Record<string, unknown>) => {
+    const names = new Set(
+      node.properties.filter(({ schema }) => isHidden(schema)).map(({ name }) => name),
+    )
+    return Object.fromEntries(Object.entries(example).filter(([name]) => !names.has(name)))
+  }
+
   const objectOf = (node: SchemaNode, path: Path) =>
     Object.fromEntries(
       node.properties.flatMap(({ name, schema }) => {
-        if (hidden(getMergedSchema(model, schema))) return []
+        if (isHidden(schema)) return []
         const value = build(schema, path, name)
         return value === undefined ? [] : [[name, value]]
       }),

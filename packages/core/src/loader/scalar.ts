@@ -20,20 +20,57 @@ export type FetchOptions = {
   resolveExternal?: boolean
 }
 
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** Text on one line that isn't JSON is taken for a URL, as the bundler does. */
+const urlOf = (input: string) => {
+  const text = input.trim()
+  if (/\s/.test(text) || /^[{[]/.test(text)) return undefined
+  try {
+    return new URL(text, (globalThis as { location?: { href: string } }).location?.href).href
+  } catch {
+    return undefined
+  }
+}
+
+/** The bundler reports every failed input the same way, so the URL is asked again for the reason. */
+const loadFailure = async (
+  input: string,
+  { fetch = globalThis.fetch, resolveExternal }: FetchOptions,
+) => {
+  const url = urlOf(input)
+  if (!url) return undefined
+  if (resolveExternal === false) return `${url} is a URL, and resolveExternal is false`
+  try {
+    const response = await fetch(url)
+    return response.ok
+      ? `${url} is not JSON or YAML`
+      : `Couldn't fetch ${url}: ${response.status} ${response.statusText}`.trim()
+  } catch (error) {
+    return `Couldn't fetch ${url}: ${messageOf(error)}`
+  }
+}
+
 export const bundleDocument = async (
   input: string | Record<string, unknown>,
-  { fetch, resolveExternal = true }: FetchOptions = {},
+  options: FetchOptions = {},
 ) => {
+  const { fetch, resolveExternal = true } = options
   const issues: Issue[] = []
-  const value = await bundle(typeof input === "string" ? input : structuredClone(input), {
-    plugins: [...(resolveExternal ? [fetchUrls({ fetch })] : []), parseJson(), parseYaml()],
-    treeShake: false,
-    hooks: {
-      onResolveError: (node) =>
-        issues.push(issue("unresolved-ref", `Cannot load ${String(node.$ref)}`, "#")),
-    },
-  })
-  return { value, issues }
+  try {
+    const value = await bundle(typeof input === "string" ? input : structuredClone(input), {
+      plugins: [...(resolveExternal ? [fetchUrls({ fetch })] : []), parseJson(), parseYaml()],
+      treeShake: false,
+      hooks: {
+        onResolveError: (node) =>
+          issues.push(issue("unresolved-ref", `Cannot load ${String(node.$ref)}`, "#")),
+      },
+    })
+    return { value, issues }
+  } catch (error) {
+    const reason = typeof input === "string" ? await loadFailure(input, options) : undefined
+    throw new Error(reason ?? messageOf(error), { cause: error })
+  }
 }
 
 export const upgradeDocument = (value: unknown): OpenAPIDocument | undefined => {

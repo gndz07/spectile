@@ -6,6 +6,8 @@ import {
   getSchema,
   missingParameters,
   normalize,
+  parameterExample,
+  parseParameterInput,
   resolveServerUrl,
   toCurl,
   toCurlTokens,
@@ -154,9 +156,7 @@ describe("buildRequest", () => {
       { text: "{limit}", missing: true },
       { text: "' \\\n  -H 'X-Trace: t'" },
     ])
-    expect(toCurlTokens({ method: "GET", url: "/a", headers: {} })).toEqual([
-      { text: "curl '/a'" },
-    ])
+    expect(toCurlTokens({ method: "GET", url: "/a", headers: {} })).toEqual([{ text: "curl '/a'" }])
   })
 
   it("sends the body with its content type only when there is one", () => {
@@ -198,9 +198,11 @@ describe("buildRequest", () => {
 
   it("picks a multipart boundary that no value contains", () => {
     const body = JSON.stringify({ note: "--spectile-boundary" })
-    expect(buildRequest(model, update, { body, mediaType: "multipart/form-data" }).headers).toEqual({
-      "Content-Type": "multipart/form-data; boundary=spectile-boundary-1",
-    })
+    expect(buildRequest(model, update, { body, mediaType: "multipart/form-data" }).headers).toEqual(
+      {
+        "Content-Type": "multipart/form-data; boundary=spectile-boundary-1",
+      },
+    )
   })
 
   it("applies the first security requirement that has credentials", () => {
@@ -240,7 +242,9 @@ describe("request helpers", () => {
     expect(
       toCurl({ method: "POST", url: "https://x.dev/a", headers: { A: "it's" }, body: '{"a":1}' }),
     ).toBe(`curl 'https://x.dev/a' \\\n  -H 'A: it'\\''s' \\\n  --data-raw '{"a":1}'`)
-    expect(toCurl({ method: "PUT", url: "/a", headers: {}, body: "{}" })).toMatch(/^curl -X PUT '\/a'/)
+    expect(toCurl({ method: "PUT", url: "/a", headers: {}, body: "{}" })).toMatch(
+      /^curl -X PUT '\/a'/,
+    )
     expect(toCurl({ method: "POST", url: "/a", headers: {} })).toBe("curl -X POST '/a'")
     expect(toCurl({ method: "GET", url: "/a", headers: {}, body: "{}" })).toMatch(/^curl -X GET/)
     expect(toCurl({ method: "POST", url: "/a", headers: {}, body: "@here hi" })).toContain(
@@ -255,9 +259,9 @@ describe("request helpers", () => {
     expect(toCurl({ method: "PUT", url: "/a?q={x}", headers: {}, body: "{}" })).toMatch(
       /^curl --globoff -X PUT /,
     )
-    expect(
-      toCurl({ method: "GET", url: "/items/{id}", headers: {}, placeholders: ["{id}"] }),
-    ).toBe("curl '/items/{id}'")
+    expect(toCurl({ method: "GET", url: "/items/{id}", headers: {}, placeholders: ["{id}"] })).toBe(
+      "curl '/items/{id}'",
+    )
   })
 
   it("asks curl for the headers only on HEAD", () => {
@@ -380,5 +384,151 @@ describe("formatResponseBody", () => {
         "}",
       ].join("\n"),
     )
+  })
+})
+
+describe("edge cases", () => {
+  const edge = normalize({
+    openapi: "3.1.0",
+    info: { title: "Edge", version: "1.0.0" },
+    servers: [
+      {
+        url: "https://h:{port}/v{version}",
+        variables: { port: { default: 8443, enum: [8443, 443] }, version: { default: 2 } },
+      },
+    ],
+    paths: {
+      "/search": {
+        get: {
+          operationId: "search",
+          parameters: [
+            {
+              name: "filter",
+              in: "query",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            { name: "next", in: "query", allowReserved: true, schema: { type: "string" } },
+            {
+              name: "points",
+              in: "query",
+              schema: { allOf: [{ type: "array", items: { type: "object" } }] },
+              example: [{ a: 1, b: 2 }],
+            },
+            {
+              name: "tags",
+              in: "query",
+              schema: { type: "array", items: { type: "string" } },
+              example: ["a", "b"],
+            },
+          ],
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/upload": {
+        put: {
+          operationId: "upload",
+          requestBody: {
+            content: {
+              "application/octet-stream": { schema: { type: "string", format: "binary" } },
+            },
+          },
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/pets": {
+        post: {
+          operationId: "createPet",
+          requestBody: {
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Dog" } } },
+          },
+          responses: { "200": { description: "OK" } },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        Pet: {
+          type: "object",
+          properties: { id: { type: "integer", readOnly: true }, name: { type: "string" } },
+          example: { id: 1, name: "Rex" },
+        },
+        Dog: {
+          allOf: [
+            { $ref: "#/components/schemas/Pet" },
+            { type: "object", properties: { bark: { type: "boolean" } } },
+          ],
+        },
+        Loose: {
+          type: "object",
+          properties: {
+            owner: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Pet" }] },
+            above: { type: "integer", exclusiveMinimum: 0 },
+            below: { type: "number", maximum: -5 },
+          },
+        },
+      },
+    },
+  })
+  const search = edge.operations.find(({ id }) => id === "search")!
+  const parameterNamed = (name: string) => search.parameters.find((each) => each.name === name)!
+  const schemaOf = (name: string) => getSchema(edge, `#/components/schemas/${name}`)
+
+  it("reads numeric server variables", () => {
+    expect(resolveServerUrl(edge.servers[0]!)).toBe("https://h:8443/v2")
+    expect(edge.servers[0]!.variables.port!.enum).toEqual(["8443", "443"])
+  })
+
+  it("sends a parameter with content as one value in its media type", () => {
+    const { url } = buildRequest(edge, search, {
+      parameters: { "query.filter": { a: 1, b: [1, 2] } },
+    })
+    expect(url).toBe(`/search?filter=${encodeURIComponent('{"a":1,"b":[1,2]}')}`)
+  })
+
+  it("keeps # and & encoded for allowReserved", () => {
+    const { url } = buildRequest(edge, search, { parameters: { "query.next": "/a?b#c&d=e" } })
+    expect(url).toBe("/search?next=/a?b%23c%26d=e")
+  })
+
+  it("writes array examples so that they parse back", () => {
+    const points = parameterNamed("points")
+    const text = parameterExample(edge, points)
+    expect(parseParameterInput(edge, points, text)).toEqual([{ a: 1, b: 2 }])
+    const tags = parameterNamed("tags")
+    expect(parameterExample(edge, tags)).toBe("a,b")
+    expect(parseParameterInput(edge, tags, "a, b")).toEqual(["a", "b"])
+  })
+
+  it("sends a file as the whole body", () => {
+    const upload = edge.operations.find(({ id }) => id === "upload")!
+    const file = new File(["bytes"], "photo.png", { type: "image/png" })
+    const request = buildRequest(edge, upload, { body: file })
+    expect(request.body).toEqual([file])
+    expect(request.headers["Content-Type"]).toBe("application/octet-stream")
+    expect(toCurl(request)).toContain("--data-binary '@photo.png'")
+  })
+
+  it("defaults the content type to the body's first media type", () => {
+    const createPet = edge.operations.find(({ id }) => id === "createPet")!
+    expect(buildRequest(edge, createPet, { body: "{}" }).headers["Content-Type"]).toBe(
+      "application/json",
+    )
+  })
+
+  it("completes an example inherited from an allOf part", () => {
+    expect(exampleFromSchema(edge, schemaOf("Dog"))).toEqual({ name: "Rex", bark: true })
+    expect(exampleFromSchema(edge, schemaOf("Dog"), { usage: "response" })).toEqual({
+      id: 1,
+      name: "Rex",
+      bark: true,
+    })
+  })
+
+  it("picks a variant that isn't null, and numbers inside their bounds", () => {
+    expect(exampleFromSchema(edge, schemaOf("Loose"), { usage: "response" })).toEqual({
+      owner: { id: 1, name: "Rex" },
+      above: 1,
+      below: -5,
+    })
   })
 })

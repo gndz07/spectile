@@ -6,12 +6,20 @@ import {
   parameterKey,
 } from "../model"
 import { type Credential, applySecurity } from "./auth"
-import { type BodyChunk, type FormPart, type RequestBodyValue, encodeBody } from "./body"
+import {
+  type BodyChunk,
+  type FormPart,
+  type RequestBodyValue,
+  encodeBody,
+  isFileLike,
+} from "./body"
+import { isJsonMediaType } from "./media-type"
 import {
   isEmptyValue,
   serializeFormParameter,
   serializeHeaderParameter,
   serializePathParameter,
+  toText,
 } from "./parameters"
 import { fillTemplate } from "./template"
 
@@ -20,7 +28,7 @@ export type RequestInput = {
   serverUrl?: string
   /** Values by `parameterKey(parameter)`. Arrays and objects are serialized with the parameter's style. */
   parameters?: Record<string, unknown>
-  /** Text, or for form and multipart bodies, values by property name (files included). */
+  /** Text, a file sent as it is, or for form and multipart bodies, values by property name (files included). */
   body?: RequestBodyValue
   mediaType?: string
   /** Credentials by security scheme name. */
@@ -44,7 +52,33 @@ const placeholder = ({ name }: Parameter) => `{${name}}`
 const UNFILLED = /\{[^}]+\}/g
 
 const hasBody = (body?: RequestBodyValue): body is RequestBodyValue =>
-  typeof body === "string" ? body !== "" : body !== undefined && Object.keys(body).length > 0
+  typeof body === "string"
+    ? body !== ""
+    : body !== undefined && (isFileLike(body) || Object.keys(body).length > 0)
+
+/** A parameter with `content` is sent as one value in that media type, whatever its style. */
+const contentText = ({ content }: Parameter, value: unknown) => {
+  const [media] = content
+  if (!media) return undefined
+  return isJsonMediaType(media.mediaType) && typeof value !== "string"
+    ? JSON.stringify(value)
+    : toText(value)
+}
+
+const pathValue = (parameter: Parameter, value: unknown) => {
+  const text = contentText(parameter, value)
+  return text === undefined ? serializePathParameter(parameter, value) : encodeURIComponent(text)
+}
+
+const formPairs = (parameter: Parameter, value: unknown) => {
+  const text = contentText(parameter, value)
+  return text === undefined
+    ? serializeFormParameter(parameter, value)
+    : [`${encodeURIComponent(parameter.name)}=${encodeURIComponent(text)}`]
+}
+
+const headerValue = (parameter: Parameter, value: unknown) =>
+  contentText(parameter, value) ?? serializeHeaderParameter(parameter, value)
 
 export const missingParameters = (
   operation: NormalizedOperation,
@@ -72,34 +106,33 @@ export const buildRequest = (
 
   const path = fillTemplate(operation.path, (name) => {
     const found = located("path").find(({ parameter }) => parameter.name === name)
-    return found && serializePathParameter(found.parameter, found.value)
+    return found && pathValue(found.parameter, found.value)
   })
   const query = [
-    ...located("query").flatMap(({ parameter, value }) => serializeFormParameter(parameter, value)),
+    ...located("query").flatMap(({ parameter, value }) => formPairs(parameter, value)),
     ...absent("query").map(
       (parameter) => `${encodeURIComponent(parameter.name)}=${placeholder(parameter)}`,
     ),
     ...auth.query,
   ].join("&")
   const cookie = [
-    ...located("cookie").flatMap(({ parameter, value }) =>
-      serializeFormParameter(parameter, value),
-    ),
+    ...located("cookie").flatMap(({ parameter, value }) => formPairs(parameter, value)),
     ...absent("cookie").map((parameter) => `${parameter.name}=${placeholder(parameter)}`),
     ...auth.cookies,
   ].join("; ")
-  const media = operation.requestBody?.content.find(
-    (candidate) => candidate.mediaType === mediaType,
-  )
+  const content = operation.requestBody?.content ?? []
+  const media =
+    content.find((candidate) => candidate.mediaType === mediaType) ??
+    (mediaType === undefined ? content[0] : undefined)
   const encoded =
     operation.requestBody && hasBody(body)
-      ? encodeBody(body, mediaType, media?.encoding)
+      ? encodeBody(body, mediaType ?? media?.mediaType, media?.encoding)
       : undefined
 
   const headers = Object.fromEntries([
     ...located("header").map(({ parameter, value }) => [
       parameter.name,
-      serializeHeaderParameter(parameter, value),
+      headerValue(parameter, value),
     ]),
     ...absent("header").map((parameter) => [parameter.name, placeholder(parameter)]),
     ...auth.headers,

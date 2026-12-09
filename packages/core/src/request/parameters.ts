@@ -80,8 +80,13 @@ export const serializeHeaderParameter = ({ name, explode = false }: Parameter, v
 
 export type FormStyle = Pick<Parameter, "name" | "style" | "explode"> & { allowReserved?: boolean }
 
+/** `#` and `&` stay encoded: raw, they would end the query or start another parameter. */
 const encodeAllowingReserved = (value: string) =>
-  encodeURI(value).replaceAll("%5B", "[").replaceAll("%5D", "]")
+  encodeURI(value)
+    .replaceAll("%5B", "[")
+    .replaceAll("%5D", "]")
+    .replaceAll("#", "%23")
+    .replaceAll("&", "%26")
 
 /** Query and cookie parameters and form fields, as encoded `name=value` pairs. */
 export const serializeFormParameter = (

@@ -16,8 +16,8 @@ export type FormPart = { name: string; value: string | FileLike; contentType?: s
 /** Text and files, in order; `new Blob(chunks)` joins them. */
 export type BodyChunk = string | FileLike
 
-/** Text, or form values by property name. */
-export type RequestBodyValue = string | Record<string, unknown>
+/** Text, a file sent as it is, or form values by property name. */
+export type RequestBodyValue = string | FileLike | Record<string, unknown>
 
 export type EncodedBody = { body: string | BodyChunk[]; contentType?: string; form?: FormPart[] }
 
@@ -67,7 +67,8 @@ const textOf = ({ name, value }: FormPart) =>
 const boundaryFor = (parts: FormPart[]) => {
   const content = parts.map(textOf).join("\n")
   let boundary = "spectile-boundary"
-  for (let suffix = 1; content.includes(boundary); suffix++) boundary = `spectile-boundary-${suffix}`
+  for (let suffix = 1; content.includes(boundary); suffix++)
+    boundary = `spectile-boundary-${suffix}`
   return boundary
 }
 
@@ -98,7 +99,7 @@ const multipart = (
   }
 }
 
-/** Form bodies are encoded from their values, or from JSON text; any other text is sent as typed. */
+/** Form bodies are encoded from their values, or from JSON text; any other text or a file is sent as it is. */
 export const encodeBody = (
   input: RequestBodyValue,
   mediaType?: string,
@@ -108,6 +109,8 @@ export const encodeBody = (
     const value = isFormMediaType(mediaType) ? jsonObject(input) : undefined
     return value ? encodeBody(value, mediaType, encoding) : { body: input, contentType: mediaType }
   }
+  if (isFileLike(input))
+    return { body: [input], contentType: mediaType ?? (input.type || undefined) }
   if (isMultipart(mediaType)) return multipart(input, mediaType, encoding)
   if (isUrlEncoded(mediaType)) return { body: urlEncoded(input, encoding), contentType: mediaType }
   return { body: JSON.stringify(input), contentType: mediaType }
