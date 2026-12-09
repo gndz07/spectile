@@ -90,10 +90,11 @@ export const Group = ({ group, ref, ...props }: GroupProps) => {
   )
 }
 
-/** The tag's name. Nothing for the untagged and webhook groups. */
-export const GroupName = (props: TextProps) => (
-  <Text value={useNavigationGroup().tag?.name} {...props} />
-)
+/** The tag's display name, else its name. Nothing for the untagged and webhook groups. */
+export const GroupName = (props: TextProps) => {
+  const { tag } = useNavigationGroup()
+  return <Text value={tag?.displayName ?? tag?.name} {...props} />
+}
 
 export const GroupDescription = (props: DescriptionProps) => (
   <Markdown source={useNavigationGroup().tag?.description} {...props} />

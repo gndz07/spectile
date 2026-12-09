@@ -180,7 +180,13 @@ export type NormalizedOperation = {
   servers: Server[]
 }
 
-export type Tag = { name: string; description?: string; externalDocs?: ExternalDocs }
+export type Tag = {
+  name: string
+  /** From `x-displayName`, or OpenAPI 3.2's `summary`: what to show in place of the name. */
+  displayName?: string
+  description?: string
+  externalDocs?: ExternalDocs
+}
 
 export type ApiKeyLocation = "query" | "header" | "cookie"
 

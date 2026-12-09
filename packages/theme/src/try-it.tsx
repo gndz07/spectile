@@ -1,4 +1,11 @@
-import { type SecurityScheme, bodyExample, parameterKey, toCurl } from "@spectile/core"
+import {
+  type Parameter,
+  type SecurityScheme,
+  bodyExample,
+  getMergedSchema,
+  parameterKey,
+  toCurl,
+} from "@spectile/core"
 import { Copy, TryIt, useOperationContext, useSpectile, useTryItContext } from "@spectile/react"
 import { type ReactNode, useId, useMemo, useState } from "react"
 import { CodeBlock, mediaTypeLabel, statusTone } from "./bits"
@@ -134,6 +141,42 @@ const ServerFields = () => {
   )
 }
 
+/** The values to pick from, for a parameter that is an enum of plain values or a boolean. */
+const useChoices = (parameter: Parameter) => {
+  const { model } = useSpectile()
+  const node = parameter.schema && getMergedSchema(model, parameter.schema)
+  if (!node) return undefined
+  const plain = node.enum?.every((value) => ["string", "number"].includes(typeof value))
+  if (node.enum && plain) return node.enum.map(String)
+  return node.types.join() === "boolean" ? ["true", "false"] : undefined
+}
+
+/** A select for a parameter with a fixed set of values, else a text field. */
+const ParameterInput = ({ parameter }: { parameter: Parameter }) => {
+  const choices = useChoices(parameter)
+  const props = useTryItContext().getParameterProps(parameter)
+  if (!choices) {
+    return (
+      <TryIt.Parameter
+        parameter={parameter}
+        className="spectile-input"
+        placeholder={parameter.required ? "required" : undefined}
+        spellCheck={false}
+      />
+    )
+  }
+  const values =
+    choices.includes(props.value) || props.value === "" ? choices : [props.value, ...choices]
+  return (
+    <select {...props} className="spectile-select">
+      <option value="">{parameter.required ? "Choose…" : "Not set"}</option>
+      {values.map((value) => (
+        <option key={value}>{value}</option>
+      ))}
+    </select>
+  )
+}
+
 const ParameterFields = () => {
   const { parameters } = useOperationContext()
   const { missing } = useTryItContext()
@@ -146,12 +189,7 @@ const ParameterFields = () => {
         label={`${parameter.name}${parameter.required ? " *" : ""}`}
         missing={missingKeys.has(key)}
       >
-        <TryIt.Parameter
-          parameter={parameter}
-          className="spectile-input"
-          placeholder={parameter.required ? "required" : undefined}
-          spellCheck={false}
-        />
+        <ParameterInput parameter={parameter} />
       </Field>
     )
   })

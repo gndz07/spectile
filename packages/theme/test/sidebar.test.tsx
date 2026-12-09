@@ -85,6 +85,30 @@ describe("sidebar layout", () => {
     expect(screen.getByRole("tab", { name: "Try it" }).getAttribute("aria-selected")).toBe("true")
   })
 
+  it("names groups by x-displayName and offers a select for enum parameters", () => {
+    const sorted = normalize({
+      openapi: "3.1.0",
+      info: { title: "Sorted", version: "1" },
+      tags: [{ name: "pets", "x-displayName": "Our pets" }],
+      paths: {
+        "/pets": {
+          get: {
+            operationId: "listPets",
+            tags: ["pets"],
+            parameters: [{ name: "sort", in: "query", schema: { enum: ["asc", "desc"] } }],
+            responses: {},
+          },
+        },
+      },
+    })
+    render(<ApiReference model={sorted} />)
+    expect(screen.getByRole("treeitem", { name: "Our pets" })).toBeDefined()
+    fireEvent.click(screen.getByRole("tab", { name: "Try it" }))
+    fireEvent.change(screen.getByRole("combobox", { name: "sort" }), { target: { value: "desc" } })
+    fireEvent.click(screen.getByRole("button", { name: "Show curl" }))
+    expect(screen.getByLabelText("curl").textContent).toContain("/pets?sort=desc")
+  })
+
   it("lets a router own the URL", () => {
     const onOperationChange = vi.fn()
     const props = { model, deepLinks: false, onOperationChange }

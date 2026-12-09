@@ -23,7 +23,8 @@ const tagList = (document: OpenAPIDocument, operations: NormalizedOperation[]): 
       const name = asString(tag.name)
       if (name === undefined) return []
       const description = asString(tag.description)
-      return [{ name, description, externalDocs: externalDocsOf(tag.externalDocs) }]
+      const displayName = asString(tag["x-displayName"]) ?? asString(tag.summary)
+      return [{ name, displayName, description, externalDocs: externalDocsOf(tag.externalDocs) }]
     })
   const declaredNames = new Set(declared.map(({ name }) => name))
   const undeclared = [...new Set(operations.flatMap(({ tags }) => tags))]

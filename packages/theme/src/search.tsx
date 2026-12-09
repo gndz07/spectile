@@ -10,7 +10,7 @@ const displayTagName = (name: string) =>
   /^[a-z][^A-Z]*$/.test(name) ? name.charAt(0).toUpperCase() + name.slice(1) : name
 
 export const groupLabel = ({ tag, kind }: OperationGroup) =>
-  tag ? displayTagName(tag.name) : kind === "webhook" ? "Webhooks" : "Other"
+  tag ? (tag.displayName ?? displayTagName(tag.name)) : kind === "webhook" ? "Webhooks" : "Other"
 
 const isSearching = (query: string) => query.trim() !== ""
 
