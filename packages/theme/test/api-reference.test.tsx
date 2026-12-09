@@ -92,6 +92,17 @@ describe("ApiReference", () => {
     expect(container.querySelector("a")?.getAttribute("href")).toBe("")
   })
 
+  it("renders GitHub-flavoured tables, strikethrough and bare links", () => {
+    const { container } = render(
+      defaultRenderMarkdown(
+        "| Code | Meaning |\n| --- | --- |\n| 429 | ~~Slow~~ https://example.com |",
+      ),
+    )
+    expect(container.querySelectorAll("td")).toHaveLength(2)
+    expect(container.querySelector("del")?.textContent).toBe("Slow")
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("https://example.com")
+  })
+
   it("shows the logo before the API title in both layouts", () => {
     const logo = <img src="logo.svg" alt="Acme" />
     const { rerender } = render(<ApiReference model={normalize(document)} logo={logo} />)

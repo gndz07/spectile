@@ -73,6 +73,31 @@
   font-size: 0.9em;
 }
 
+.spectile-prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--spectile-font-size-sm);
+}
+
+.spectile-prose th,
+.spectile-prose td {
+  padding: var(--spectile-space-2) var(--spectile-space-3);
+  border: 1px solid var(--spectile-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.spectile-prose th {
+  background: var(--spectile-color-surface-sunken);
+  font-weight: 600;
+}
+
+.spectile-prose input[type="checkbox"] {
+  margin-inline-end: var(--spectile-space-2);
+}
+
 /* Motion: state changes ease, and content that appears fades in. */
 
 .spectile-button,
