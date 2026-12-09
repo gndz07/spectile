@@ -104,6 +104,43 @@ const navigate = useNavigate()
 />
 ```
 
+## Your own layout
+
+When the built-in layouts don't fit, pass children: they render in place of the layout, inside everything `<ApiReference>` sets up (the model, try-it, the tokens and component styles). The parts are exported:
+
+| Part                                                  |                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `Sidebar`, `TopBar`                                   | the navigation as a column, and as a bar that opens a drawer                   |
+| `OperationNavigation`                                 | search plus the operation tree, without the sidebar around it                  |
+| `OperationPage`                                       | the active operation, or the overview, with the try-it panel when there's room |
+| `StackedReference`                                    | the whole stacked layout                                                       |
+| `Overview`, `Search`                                  | the overview page and the search field on their own                            |
+| `Parameters`, `SchemaView`, `CodeBlock`, `CopyButton` | pieces of an operation, for inside an `Operation.Root` from `@spectile/react`  |
+
+```tsx
+import { ApiReference, OperationNavigation, OperationPage, useDeepLinks } from "@spectile/theme"
+
+const Layout = () => {
+  useDeepLinks()
+  return (
+    <div className="docs-grid">
+      <aside>
+        <OperationNavigation />
+      </aside>
+      <OperationPage />
+    </div>
+  )
+}
+
+export const Docs = () => (
+  <ApiReference spec={url}>
+    <Layout />
+  </ApiReference>
+)
+```
+
+`useDeepLinks()` keeps `#operationId` working; leave it out to ignore the hash. The `layout` prop no longer picks a layout, but `tryIt` and the width rules below still decide where the request form goes.
+
 ## Layouts and widths
 
 `layout` and `tryIt` are preferences. The reference measures its own width, not the window's, and falls back when there isn't room:

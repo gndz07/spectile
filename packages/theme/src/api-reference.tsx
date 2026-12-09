@@ -12,6 +12,7 @@ import { type ThemeSettings, ThemeProvider } from "./context"
 import { type Layout, type TryItPreference, resolveLayout } from "./layout"
 import { defaultRenderMarkdown } from "./markdown"
 import { initialOperationId } from "./hash"
+import { PanelTabProvider } from "./operation-state"
 import { Reference } from "./reference"
 import { LoadFailed, Loading, NoOperations, Warnings } from "./states"
 import { type SpecInput, specUrl, useSpec } from "./use-spec"
@@ -41,6 +42,8 @@ type Options = {
   operationId?: string
   /** Called when the reader picks an operation, or the overview (`undefined`). Sidebar layout. */
   onOperationChange?: (operationId: string | undefined) => void
+  /** A layout of your own, built from the exported parts, in place of the built-in one. */
+  children?: ReactNode
 }
 
 type Source =
@@ -55,13 +58,21 @@ export type ApiReferenceProps = Options & Source & Omit<ComponentPropsWithRef<"d
 
 type ContentOptions = Pick<
   Options,
-  "tryItOptions" | "renderMarkdown" | "showWarnings" | "operationId" | "onOperationChange"
+  | "tryItOptions"
+  | "renderMarkdown"
+  | "showWarnings"
+  | "operationId"
+  | "onOperationChange"
+  | "children"
 >
 
 const selectActiveId = ({ activeId }: NavigationSnapshot) => activeId
 
 /** Shows `operationId` when it changes, and reports the operations the reader picks. */
-const RouterSync = ({ operationId, onOperationChange }: ContentOptions) => {
+const RouterSync = ({
+  operationId,
+  onOperationChange,
+}: Pick<Options, "operationId" | "onOperationChange">) => {
   const { navigation } = useSpectile()
   const activeId = useStore(navigation, selectActiveId)
   const reported = useRef(activeId)
@@ -89,6 +100,7 @@ const Ready = ({
   showWarnings,
   operationId,
   onOperationChange,
+  children,
 }: ReadyProps) => (
   <SpectileProvider
     model={model}
@@ -98,7 +110,11 @@ const Ready = ({
   >
     <RouterSync operationId={operationId} onOperationChange={onOperationChange} />
     {showWarnings && warnings.length > 0 && <Warnings warnings={warnings} />}
-    {model.operations.length + model.webhooks.length > 0 ? <Reference /> : <NoOperations />}
+    {model.operations.length + model.webhooks.length > 0 ? (
+      <PanelTabProvider>{children ?? <Reference />}</PanelTabProvider>
+    ) : (
+      <NoOperations />
+    )}
   </SpectileProvider>
 )
 
@@ -134,6 +150,7 @@ export const ApiReference = ({
   deepLinks = true,
   operationId,
   onOperationChange,
+  children,
   className,
   ref,
   ...props
@@ -160,6 +177,7 @@ export const ApiReference = ({
     showWarnings,
     operationId,
     onOperationChange,
+    children,
   }
   return (
     <div

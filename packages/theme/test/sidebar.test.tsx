@@ -1,7 +1,7 @@
 import { normalize } from "@spectile/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { ApiReference } from "../src"
+import { ApiReference, OperationNavigation, OperationPage } from "../src"
 
 const model = normalize({
   openapi: "3.1.0",
@@ -107,6 +107,20 @@ describe("sidebar layout", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "sort" }), { target: { value: "desc" } })
     fireEvent.click(screen.getByRole("button", { name: "Show curl" }))
     expect(screen.getByLabelText("curl").textContent).toContain("/pets?sort=desc")
+  })
+
+  it("renders a layout of your own from the exported parts", () => {
+    render(
+      <ApiReference model={model}>
+        <aside data-testid="mine">
+          <OperationNavigation />
+        </aside>
+        <OperationPage />
+      </ApiReference>,
+    )
+    expect(within(screen.getByTestId("mine")).getByRole("tree")).toBeDefined()
+    fireEvent.click(screen.getByRole("treeitem", { name: /\/health/ }))
+    expect(screen.getByRole("heading", { level: 1, name: "/health" })).toBeDefined()
   })
 
   it("lets a router own the URL", () => {
