@@ -1,4 +1,4 @@
-import type { SecurityScheme, SpecModel } from "@spectile/core"
+import type { OAuthFlow, OAuthFlowType, SecurityScheme, SpecModel } from "@spectile/core"
 import { Info, Markdown, useSpectile } from "@spectile/react"
 import { DocsLink, Heading, SectionTitle } from "./bits"
 import { useTheme } from "./context"
@@ -22,6 +22,61 @@ export const schemeLabel = (scheme: SecurityScheme) => {
     case "mutualTLS":
       return "Mutual TLS"
   }
+}
+
+const FLOW_LABELS: Record<OAuthFlowType, string> = {
+  implicit: "Implicit",
+  password: "Password",
+  clientCredentials: "Client credentials",
+  authorizationCode: "Authorization code",
+}
+
+const Detail = ({ name, value }: { name: string; value?: string }) =>
+  value === undefined ? null : (
+    <div>
+      <dt>{name}</dt>
+      <dd>{value}</dd>
+    </div>
+  )
+
+const Flow = ({ flow }: { flow: OAuthFlow }) => {
+  const scopes = Object.entries(flow.scopes)
+  return (
+    <div className="spectile-flow">
+      <dl className="spectile-headers">
+        <Detail name="Flow" value={FLOW_LABELS[flow.type]} />
+        <Detail name="Authorization URL" value={flow.authorizationUrl} />
+        <Detail name="Token URL" value={flow.tokenUrl} />
+        <Detail name="Refresh URL" value={flow.refreshUrl} />
+      </dl>
+      {scopes.length > 0 && (
+        <ul className="spectile-scopes" aria-label="Scopes">
+          {scopes.map(([scope, description]) => (
+            <li key={scope}>
+              <code className="spectile-value">{scope}</code> {description}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Where to get a token and what it can be scoped to. */
+const SchemeDetails = ({ scheme }: { scheme: SecurityScheme }) => {
+  if (scheme.type === "oauth2")
+    return scheme.flows.map((flow) => <Flow key={flow.type} flow={flow} />)
+  const details =
+    scheme.type === "openIdConnect"
+      ? { name: "Discovery URL", value: scheme.openIdConnectUrl }
+      : scheme.type === "http" && scheme.bearerFormat
+        ? { name: "Token format", value: scheme.bearerFormat }
+        : undefined
+  return details ? (
+    <dl className="spectile-headers">
+      <Detail {...details} />
+    </dl>
+  ) : null
 }
 
 const Servers = () => {
@@ -58,6 +113,7 @@ const Authentication = () => {
               <span className="spectile-type">{schemeLabel(scheme)}</span>
             </div>
             <Markdown source={scheme.description} className="spectile-description spectile-prose" />
+            <SchemeDetails scheme={scheme} />
           </div>
         ))}
       </div>

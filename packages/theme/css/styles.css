@@ -995,6 +995,37 @@
   align-self: start;
 }
 
+.spectile-authorization {
+  margin: 0;
+  color: var(--spectile-color-text-secondary);
+  font-size: var(--spectile-font-size-sm);
+}
+
+.spectile-authorization .spectile-icon {
+  vertical-align: text-bottom;
+}
+
+.spectile-authorization .spectile-value {
+  margin-inline-start: var(--spectile-space-2);
+}
+
+.spectile-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spectile-space-3);
+}
+
+.spectile-scopes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spectile-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--spectile-color-text-secondary);
+  font-size: var(--spectile-font-size-sm);
+}
+
 .spectile-section {
   display: flex;
   flex-direction: column;

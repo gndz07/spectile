@@ -6,8 +6,10 @@ import {
   useRequestBody,
   useRequestBodyMedia,
 } from "@spectile/react"
+import { Fragment } from "react"
 import { DocsLink, Heading, SectionTitle, Tag, mediaTypeLabel } from "./bits"
 import { useTheme } from "./context"
+import { LockIcon } from "./icons"
 import { OperationUiProvider } from "./operation-state"
 import { Overview } from "./overview"
 import { Parameters } from "./parameters"
@@ -104,10 +106,40 @@ const RequestBodySection = () => (
   </RequestBody.Root>
 )
 
+/** "Authorization: apiKey, or oauth (read:pets) and tenant". An empty requirement means it also works without. */
+const Authorization = () => {
+  const { security } = useOperationContext()
+  const alternatives = security.filter(({ schemes }) => schemes.length > 0)
+  if (alternatives.length === 0) return null
+  return (
+    <p className="spectile-authorization">
+      <LockIcon /> Authorization:{" "}
+      {alternatives.map(({ schemes }, index) => (
+        <Fragment key={index}>
+          {index > 0 && ", or "}
+          {schemes.map(({ name, scopes }, position) => (
+            <Fragment key={name}>
+              {position > 0 && " and "}
+              <span className="spectile-name">{name}</span>
+              {scopes.map((scope) => (
+                <code key={scope} className="spectile-value">
+                  {scope}
+                </code>
+              ))}
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
+      {alternatives.length < security.length && ", or none"}
+    </p>
+  )
+}
+
 export const RequestDetails = () => {
   const { parameters } = useOperationContext()
   return (
     <>
+      <Authorization />
       <Parameters parameters={parameters} />
       <RequestBodySection />
     </>

@@ -41,6 +41,43 @@ describe("ApiReference", () => {
     expect(window.location.hash).toBe("")
   })
 
+  it("shows OAuth flows on the overview and what each operation needs", () => {
+    const secured = normalize({
+      ...document,
+      components: {
+        securitySchemes: {
+          key: { type: "apiKey", in: "header", name: "X-Key" },
+          oauth: {
+            type: "oauth2",
+            flows: {
+              clientCredentials: {
+                tokenUrl: "https://auth.example.com/token",
+                scopes: { "read:pets": "Read pets" },
+              },
+            },
+          },
+        },
+      },
+      paths: {
+        "/pets": {
+          get: {
+            operationId: "listPets",
+            security: [{ oauth: ["read:pets"], key: [] }, {}],
+            responses: {},
+          },
+        },
+      },
+    })
+    render(<ApiReference model={secured} />)
+    expect(screen.getByText("Client credentials")).toBeDefined()
+    expect(screen.getByText("https://auth.example.com/token")).toBeDefined()
+    expect(screen.getByRole("list", { name: "Scopes" }).textContent).toBe("read:pets Read pets")
+    fireEvent.click(screen.getByRole("treeitem", { name: /\/pets/ }))
+    expect(screen.getByText(/^Authorization:/).textContent).toBe(
+      " Authorization: oauthread:pets and key, or none",
+    )
+  })
+
   it("loads a spec, showing a skeleton meanwhile and its problems after", async () => {
     loadSpec.mockResolvedValue({
       document,
