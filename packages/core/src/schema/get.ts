@@ -85,6 +85,15 @@ export const schemaRef = (document: OpenAPIDocument, pointer: string): SchemaRef
   return Object.keys(annotations).length > 0 ? { ...ref, annotations } : ref
 }
 
+/** The named schemas under `components.schemas`, in the document's order. */
+export const listSchemas = ({ document }: Pick<SpecModel, "document">): SchemaRef[] => {
+  const { components } = document
+  const schemas = isObject(components) && isObject(components.schemas) ? components.schemas : {}
+  return Object.keys(schemas).map((name) =>
+    schemaRef(document, appendPointer("#", "components", "schemas", name)),
+  )
+}
+
 const inferTypes = (schema: JsonObject): SchemaType[] => {
   if (isObject(schema.properties) || schema.additionalProperties !== undefined) return ["object"]
   return schema.items === undefined ? [] : ["array"]

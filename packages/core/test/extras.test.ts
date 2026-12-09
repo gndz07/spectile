@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type HttpRequest, normalize, toFetch, toPython } from "../src"
+import { type HttpRequest, listSchemas, normalize, toFetch, toPython } from "../src"
 
 const json: HttpRequest = {
   method: "POST",
@@ -105,6 +105,21 @@ describe("x-tagGroups", () => {
       "x-tagGroups": [{ name: "People", tags: ["users", 3] }, { tags: ["x"] }],
     })
     expect(model.tagGroups).toEqual([{ name: "People", tags: ["users"] }])
+  })
+})
+
+describe("listSchemas", () => {
+  it("lists the named schemas in order", () => {
+    const model = normalize({
+      openapi: "3.1.0",
+      info: { title: "t", version: "1" },
+      components: { schemas: { Pet: { type: "object" }, Owner: { type: "object" } } },
+    })
+    expect(listSchemas(model)).toEqual([
+      { pointer: "#/components/schemas/Pet", refName: "Pet", circular: false },
+      { pointer: "#/components/schemas/Owner", refName: "Owner", circular: false },
+    ])
+    expect(listSchemas(normalize({ openapi: "3.1.0" }))).toEqual([])
   })
 })
 

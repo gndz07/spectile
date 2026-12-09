@@ -1,5 +1,5 @@
 export { normalize } from "./normalize"
-export { getSchema } from "./schema/get"
+export { getSchema, listSchemas } from "./schema/get"
 export { getMergedSchema, mergeAllOf } from "./schema/merge"
 export { type ExampleOptions, exampleFromSchema } from "./schema/example"
 export { appendPointer } from "./json/pointer"

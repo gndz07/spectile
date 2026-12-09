@@ -1009,6 +1009,12 @@
   margin-inline-start: var(--spectile-space-2);
 }
 
+.spectile-schemas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spectile-space-2);
+}
+
 .spectile-flow {
   display: flex;
   flex-direction: column;

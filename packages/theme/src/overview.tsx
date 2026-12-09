@@ -1,7 +1,16 @@
-import type { OAuthFlow, OAuthFlowType, SecurityScheme, SpecModel } from "@spectile/core"
+import {
+  type OAuthFlow,
+  type OAuthFlowType,
+  type SecurityScheme,
+  type SpecModel,
+  listSchemas,
+} from "@spectile/core"
 import { Info, Markdown, useSpectile } from "@spectile/react"
 import { DocsLink, Heading, SectionTitle } from "./bits"
+import { useMemo } from "react"
 import { useTheme } from "./context"
+import { Disclosure } from "./presence"
+import { SchemaView } from "./schema"
 
 /** A spec with something to say before its operations: a description, or how to authenticate. */
 export const hasOverview = ({ info, securitySchemes }: SpecModel) =>
@@ -121,7 +130,29 @@ const Authentication = () => {
   )
 }
 
-/** What the reference opens on when no operation is picked: the API's description, servers and authentication. */
+/** Every named schema, closed until asked for. */
+const Schemas = () => {
+  const { model } = useSpectile()
+  const schemas = useMemo(() => listSchemas(model), [model])
+  if (schemas.length === 0) return null
+  return (
+    <section className="spectile-section">
+      <SectionTitle>Schemas</SectionTitle>
+      <div className="spectile-schemas">
+        {schemas.map((schema) => (
+          <Disclosure
+            key={schema.pointer}
+            label={<span className="spectile-name">{schema.refName}</span>}
+          >
+            <SchemaView schema={schema} label={`${schema.refName} schema`} />
+          </Disclosure>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** What the reference opens on when no operation is picked: the API's description, servers, authentication and schemas. */
 export const Overview = () => {
   const { model } = useSpectile()
   const Content = useTheme().mainLandmark ? "main" : "div"
@@ -139,6 +170,7 @@ export const Overview = () => {
         </header>
         <Servers />
         <Authentication />
+        <Schemas />
       </Content>
     </div>
   )

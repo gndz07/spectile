@@ -80,6 +80,8 @@ The model is plain JSON. You can `JSON.stringify` it, cache it, or send it from 
 
 ## `getSchema(model, ref)`
 
+`listSchemas(model)` returns a `SchemaRef` for each schema under `components.schemas`, for a models page.
+
 Schemas aren't expanded up front. Operations hold a `SchemaRef`:
 
 ```ts

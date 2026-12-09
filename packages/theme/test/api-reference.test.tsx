@@ -117,6 +117,17 @@ describe("ApiReference", () => {
     )
   })
 
+  it("lists the named schemas on the overview, closed at first", () => {
+    const schemas = {
+      Pet: { type: "object", properties: { nickname: { type: "string" } } },
+    }
+    render(<ApiReference model={normalize({ ...document, components: { schemas } })} />)
+    expect(screen.getByRole("heading", { name: "Schemas" })).toBeDefined()
+    expect(screen.queryByText("nickname")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Pet" }))
+    expect(screen.getByText("nickname")).toBeDefined()
+  })
+
   it("loads a spec, showing a skeleton meanwhile and its problems after", async () => {
     loadSpec.mockResolvedValue({
       document,
