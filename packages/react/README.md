@@ -371,7 +371,8 @@ Send real requests from the docs. Place it inside `Operation.Root`.
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TryIt.Root`                  | a `<form>`; submitting it sends the request                                                                                                                                 |
 | `TryIt.Parameter`             | an `<input>` for one parameter (prop `parameter`), pre-filled from examples                                                                                                 |
-| `TryIt.Body`                  | a `<textarea>` with an example body. Nothing when the operation takes no body, or when the body is filled in with `TryIt.Field`s.                                           |
+| `TryIt.Body`                  | a `<textarea>` with an example body. Nothing when the operation takes no body, or when the body is filled in with `TryIt.Field`s or `TryIt.BodyFile`.                       |
+| `TryIt.BodyFile`              | an `<input type="file">` for a body sent as one file, e.g. `application/octet-stream`. Nothing for any other body.                                                          |
 | `TryIt.Field`                 | an `<input>` for one property of a form or multipart body (prop `field`): `type="file"` with `accept` and `multiple` for files, else text pre-filled from examples          |
 | `TryIt.Send`                  | a submit `<button>`, disabled while sending                                                                                                                                 |
 | `TryIt.Cancel`                | a `<button>` that stops the request; only while one is pending                                                                                                              |

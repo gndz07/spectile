@@ -1,3 +1,4 @@
+import { normalize } from "@spectile/core"
 import { describe, expect, it, vi } from "vitest"
 import {
   type FetchLike,
@@ -421,6 +422,39 @@ describe("servers", () => {
     expect(urlOf(pets)).toBe("https://api.example.com/pets")
     pets.selectServer(0)
     expect(pets.getSnapshot().typedServerUrl).toBeUndefined()
+  })
+})
+
+describe("file bodies", () => {
+  const binaryModel = normalize({
+    openapi: "3.1.0",
+    info: { title: "Files", version: "1" },
+    paths: {
+      "/avatar": {
+        put: {
+          operationId: "setAvatar",
+          requestBody: { required: true, content: { "image/png": {}, "text/plain": {} } },
+          responses: {},
+        },
+      },
+    },
+  })
+
+  it("sends the chosen file as the body and drops it with the content type", async () => {
+    const fetch = vi.fn<FetchLike>(async () => response("{}"))
+    const avatar = createTryIt(binaryModel, { fetch }).forOperation("setAvatar")
+    expect(avatar.getSnapshot()).toMatchObject({ fileBody: true, missingBody: true })
+    expect(avatar.getBodyFileProps()).toMatchObject({ type: "file", accept: "image/png" })
+    const file = new File(["PNG"], "me.png", { type: "image/png" })
+    avatar.getBodyFileProps().onChange({ currentTarget: { files: [file] } })
+    expect(avatar.getSnapshot().request).toMatchObject({
+      headers: { "Content-Type": "image/png" },
+      body: [file],
+    })
+    await avatar.send()
+    expect(fetch.mock.calls[0]![1].body).toBeInstanceOf(Blob)
+    avatar.setMediaType("text/plain")
+    expect(avatar.getSnapshot()).toMatchObject({ fileBody: false, draft: { file: undefined } })
   })
 })
 

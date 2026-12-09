@@ -1550,6 +1550,15 @@
   font-weight: var(--spectile-font-weight-strong);
 }
 
+.spectile-binary-image {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin-bottom: var(--spectile-space-3);
+  border: var(--spectile-border-width) solid var(--spectile-color-border);
+  border-radius: var(--spectile-radius-md);
+}
+
 .spectile-result {
   display: flex;
   flex-direction: column;

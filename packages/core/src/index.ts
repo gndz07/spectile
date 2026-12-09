@@ -19,7 +19,7 @@ export {
   type RequestBodyValue,
   isFileLike,
 } from "./request/body"
-export { type BodyField, bodyFields, missingFields } from "./request/fields"
+export { type BodyField, bodyFields, isFileBody, missingFields } from "./request/fields"
 export { isEmptyValue } from "./request/parameters"
 export {
   bodyExample,

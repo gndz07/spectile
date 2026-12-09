@@ -31,6 +31,8 @@ export type RequestDraft = {
   fields: Record<string, string>
   /** The files chosen for each file field. */
   files: Record<string, FileLike[]>
+  /** A file sent as the whole body, in place of `body`. */
+  file?: FileLike
 }
 
 export type ResponseLike = {
@@ -89,6 +91,8 @@ export type OperationTryItSnapshot = {
   missingFields: BodyField[]
   /** The body is required but empty. */
   missingBody: boolean
+  /** The body is one file sent as it is, e.g. `application/octet-stream`. */
+  fileBody: boolean
   /** Index into the operation's `servers`. */
   serverIndex: number
   /** The chosen server's variables with their current values. */

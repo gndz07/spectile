@@ -6,8 +6,9 @@ import {
   parameterKey,
   toCurl,
 } from "@spectile/core"
+import { formatBytes } from "@spectile/headless"
 import { Copy, TryIt, useOperationContext, useSpectile, useTryItContext } from "@spectile/react"
-import { type ReactNode, useId, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react"
 import { CodeBlock, mediaTypeLabel, statusTone } from "./bits"
 import { LockIcon } from "./icons"
 import { Disclosure } from "./presence"
@@ -230,9 +231,22 @@ const BodyEditor = () => {
   )
 }
 
+const FileBody = () => {
+  const { draft, missingBody } = useTryItContext()
+  return (
+    <Field
+      label={`Body${draft.mediaType ? ` · ${mediaTypeLabel(draft.mediaType)}` : ""}`}
+      missing={missingBody}
+      wide
+    >
+      <TryIt.BodyFile className="spectile-input" />
+    </Field>
+  )
+}
+
 const BodyFields = () => {
   const { requestBody } = useOperationContext()
-  const { bodyFields, missingFields } = useTryItContext()
+  const { bodyFields, missingFields, fileBody } = useTryItContext()
   const missingNames = new Set(missingFields.map(({ name }) => name))
   return (
     <>
@@ -245,7 +259,7 @@ const BodyFields = () => {
           <TryIt.Field field={field} className="spectile-input" />
         </Field>
       ))}
-      {bodyFields.length === 0 && requestBody && <BodyEditor />}
+      {bodyFields.length === 0 && requestBody && (fileBody ? <FileBody /> : <BodyEditor />)}
     </>
   )
 }
@@ -327,6 +341,60 @@ const NetworkError = () => {
   )
 }
 
+const MAX_SHOWN = 200_000
+
+/** A very long body would freeze the page, so only its start is shown until asked for. */
+const ResponseText = ({ body }: { body: string }) => {
+  const [all, setAll] = useState(false)
+  if (all || body.length <= MAX_SHOWN) return <CodeBlock text={body} label="response body" />
+  return (
+    <>
+      <CodeBlock text={body.slice(0, MAX_SHOWN)} label="response body" />
+      <p className="spectile-muted">
+        Showing the first {formatBytes(MAX_SHOWN)} of a long response.{" "}
+        <button type="button" className="spectile-text-button" onClick={() => setAll(true)}>
+          Show all
+        </button>
+      </p>
+    </>
+  )
+}
+
+const canPreview = () => typeof URL.createObjectURL === "function"
+
+const save = (blob: Blob) => {
+  const url = URL.createObjectURL(blob)
+  const link = Object.assign(document.createElement("a"), { href: url, download: "response" })
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+/** The URL lives as long as the image, set outside render so it can be revoked. */
+const BlobImage = ({ blob }: { blob: Blob }) => {
+  const image = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    const url = URL.createObjectURL(blob)
+    if (image.current) image.current.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [blob])
+  return <img ref={image} alt="Response body" className="spectile-binary-image" />
+}
+
+/** An image is shown; anything else can be saved. */
+const BinaryBody = ({ blob }: { blob: Blob }) => (
+  <div className="spectile-binary">
+    {canPreview() && blob.type.startsWith("image/") && <BlobImage blob={blob} />}
+    <p className="spectile-muted">
+      Binary body ({blob.type || "unknown type"}){" "}
+      {canPreview() && (
+        <button type="button" className="spectile-text-button" onClick={() => save(blob)}>
+          Download
+        </button>
+      )}
+    </p>
+  </div>
+)
+
 const ResponseResult = () => {
   const { result } = useTryItContext()
   const [tab, setTab] = useState<"body" | "headers">("body")
@@ -354,13 +422,11 @@ const ResponseResult = () => {
       >
         {tab === "body" ? (
           response.body ? (
-            <CodeBlock text={response.body} label="response body" />
+            <ResponseText body={response.body} />
+          ) : response.blob ? (
+            <BinaryBody blob={response.blob} />
           ) : (
-            <p className="spectile-muted">
-              {response.blob
-                ? `Binary body (${response.blob.type || "unknown type"})`
-                : "No content"}
-            </p>
+            <p className="spectile-muted">No content</p>
           )
         ) : (
           <dl className="spectile-headers">

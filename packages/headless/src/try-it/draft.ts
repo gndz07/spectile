@@ -23,6 +23,7 @@ const bodyDraft = (model: SpecModel, media?: MediaType) => ({
   mediaType: media?.mediaType,
   fields: media ? fieldExamples(model, media) : {},
   files: {},
+  file: undefined,
 })
 
 export const initialDraft = (model: SpecModel, operation: NormalizedOperation): RequestDraft => ({
@@ -82,6 +83,9 @@ export const withParameter = (draft: RequestDraft, key: string, value: string) =
   patched(draft, { parameters: withEntry(draft.parameters, key, value) })
 
 export const withBody = (draft: RequestDraft, body: string) => patched(draft, { body })
+
+export const withBodyFile = (draft: RequestDraft, file: FileLike | undefined) =>
+  patched(draft, { file })
 
 export const withField = (draft: RequestDraft, name: string, text: string) =>
   patched(draft, { fields: withEntry(draft.fields, name, text) })

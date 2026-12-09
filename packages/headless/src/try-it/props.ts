@@ -14,6 +14,7 @@ export type OperationActions = {
   send: () => Promise<void>
   setParameter: (key: string, value: string) => void
   setBody: (body: string) => void
+  setBodyFile: (file: FileLike | undefined) => void
   setField: (name: string, text: string) => void
   setFiles: (name: string, files: FileLike[]) => void
   setMediaType: (mediaType: string) => void
@@ -29,6 +30,7 @@ export const operationProps = ({
   send,
   setParameter,
   setBody,
+  setBodyFile,
   setField,
   setFiles,
   setMediaType,
@@ -61,6 +63,17 @@ export const operationProps = ({
     value: getSnapshot().draft.body,
     onChange: (event: InputEventLike) => setBody(valueOf(event)),
   })
+
+  /** For an `<input>` that picks the file sent as the whole body. */
+  const getBodyFileProps = () => {
+    const { mediaType } = getSnapshot().draft
+    return {
+      name: "body",
+      type: "file" as const,
+      accept: mediaType && !/octet-stream/i.test(mediaType) ? mediaType : undefined,
+      onChange: (event: FileInputEventLike) => setBodyFile(event.currentTarget.files?.[0]),
+    }
+  }
 
   /** File inputs can't be given a value, so their props have none. */
   const getFieldProps = ({ name, required, file, multiple, accept }: BodyField) =>
@@ -122,6 +135,7 @@ export const operationProps = ({
     getFormProps,
     getParameterProps,
     getBodyProps,
+    getBodyFileProps,
     getFieldProps,
     getMediaTypeSelectProps,
     getSendProps,

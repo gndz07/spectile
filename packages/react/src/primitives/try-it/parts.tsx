@@ -5,7 +5,7 @@ import {
   toCurlTokens,
 } from "@spectile/core"
 import { formatBytes, formatDuration } from "@spectile/headless"
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useMemo, useRef } from "react"
 import { useTryIt, useTryItSettings } from "../../hooks"
 import { type DescriptionProps, Markdown } from "../../markdown"
 import { useSpectile } from "../../provider"
@@ -40,15 +40,17 @@ export const Parameter = ({ parameter, ...props }: ParameterProps) => (
 
 export type BodyProps = PrimitiveProps<"textarea">
 
-/** Renders nothing when the operation takes no request body, or when it's filled in with `Field`s. */
+/** Renders nothing when the operation takes no request body, or when it's filled in with `Field`s or a `BodyFile`. */
 export const Body = (props: BodyProps) => {
   const { requestBody } = useOperationContext()
   const tryIt = useTryItContext()
-  if (!requestBody || tryIt.bodyFields.length > 0) return null
+  if (!requestBody || tryIt.bodyFields.length > 0 || tryIt.fileBody) return null
   return <Primitive as="textarea" {...mergeProps(tryIt.getBodyProps(), props)} />
 }
 
 export type FieldProps = PrimitiveProps<"input"> & { field: BodyField }
+
+export type BodyFileProps = PrimitiveProps<"input">
 
 /** Browsers keep showing chosen files, so clear the input when the draft's files are cleared, e.g. by `reset`. */
 const useClearedFiles = (files: FileLike[] | undefined) => {
@@ -58,6 +60,15 @@ const useClearedFiles = (files: FileLike[] | undefined) => {
     if (input?.type === "file" && !files?.length && input.files?.length) input.value = ""
   }, [files])
   return ref
+}
+
+/** A file input for a body sent as one file, e.g. `application/octet-stream`. Renders nothing for any other body. */
+export const BodyFile = ({ ref, ...props }: BodyFileProps) => {
+  const tryIt = useTryItContext()
+  const { file } = tryIt.draft
+  const composedRef = useComposedRefs(ref, useClearedFiles(useMemo(() => file && [file], [file])))
+  if (!tryIt.fileBody) return null
+  return <Primitive as="input" {...mergeProps(tryIt.getBodyFileProps(), props)} ref={composedRef} />
 }
 
 /** One property of a form or multipart body: a file input for files, else a text input. */

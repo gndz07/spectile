@@ -37,25 +37,36 @@ export const bodyFields = (
   { mediaType, schema, encoding = {} }: MediaType,
 ): BodyField[] => {
   if (!schema || !isFormMediaType(mediaType)) return []
-  return getMergedSchema(model, schema).properties.flatMap(({ name, required, schema: property }) => {
-    const node = getMergedSchema(model, property)
-    if (node.readOnly) return []
-    const items = node.types.includes("array") && node.items ? getSchema(model, node.items) : undefined
-    const value = items ?? node
-    const contentType = encoding[name]?.contentType
-    const file = isMultipart(mediaType) && isFile(value, contentType)
-    return [
-      {
-        name,
-        required,
-        schema: property,
-        file,
-        multiple: items !== undefined,
-        accept: file ? (contentType ?? value.contentMediaType) : undefined,
-      },
-    ]
-  })
+  return getMergedSchema(model, schema).properties.flatMap(
+    ({ name, required, schema: property }) => {
+      const node = getMergedSchema(model, property)
+      if (node.readOnly) return []
+      const items =
+        node.types.includes("array") && node.items ? getSchema(model, node.items) : undefined
+      const value = items ?? node
+      const contentType = encoding[name]?.contentType
+      const file = isMultipart(mediaType) && isFile(value, contentType)
+      return [
+        {
+          name,
+          required,
+          schema: property,
+          file,
+          multiple: items !== undefined,
+          accept: file ? (contentType ?? value.contentMediaType) : undefined,
+        },
+      ]
+    },
+  )
 }
+
+const BINARY_TYPE = /^(image|audio|video|font)\/|^application\/(octet-stream|pdf|zip|gzip)\b/i
+
+/** The body is one file sent as it is: a binary media type, or a schema with `format: binary`. */
+export const isFileBody = (model: SpecModel, { mediaType, schema }: MediaType) =>
+  !isFormMediaType(mediaType) &&
+  (BINARY_TYPE.test(mediaType) ||
+    (schema !== undefined && getMergedSchema(model, schema).format === "binary"))
 
 export const missingFields = (fields: BodyField[], values: Record<string, unknown> = {}) =>
   fields.filter((field) => field.required && isEmptyValue(values[field.name]))

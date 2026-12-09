@@ -163,6 +163,8 @@ const { bodyFields, missingFields } = upload.getSnapshot()
 
 `send()` also refuses while a required field is empty (`missingFields`). Requests with files are sent as a `Blob`, so the multipart boundary stays correct.
 
+**File bodies.** A body that is one file, such as `application/octet-stream` or `image/png`, has `fileBody: true` in the snapshot. Pass the file to `setBodyFile(file)`, or spread `getBodyFileProps()` on an `<input>`; the draft's text `body` is not sent for these.
+
 **Content types.** When a body accepts several, `setMediaType("application/xml")` picks one (`draft.mediaType`) and swaps in that type's example.
 
 **Servers.** Each operation sends to one of its own `servers` (the operation's, its path's, or the spec's), starting with the first.

@@ -5,6 +5,7 @@ import {
   type SpecModel,
   bodyFields,
   buildRequest,
+  isFileBody,
   missingFields,
   missingParameters,
   serverVariableValues,
@@ -16,6 +17,7 @@ import {
   parseDraftParameters,
   requestMedia,
   withBody,
+  withBodyFile,
   withField,
   withFiles,
   withMediaType,
@@ -82,12 +84,14 @@ export const createSession = (
       const parameters = parseDraftParameters(model, operation, draft.parameters)
       const fields = fieldsFor(draft.mediaType)
       const fieldValues = parseDraftFields(model, fields, draft)
+      const media = requestMedia(operation, draft.mediaType)
+      const fileBody = media !== undefined && isFileBody(model, media)
       const serverUrl = selectedServerUrl(servers, selection, options.baseUrl)
       const request = buildRequest(model, operation, {
         serverUrl,
         credentials,
         parameters,
-        body: fields.length > 0 ? fieldValues : draft.body,
+        body: fields.length > 0 ? fieldValues : fileBody ? draft.file : draft.body,
         mediaType: draft.mediaType,
       })
       return {
@@ -98,6 +102,7 @@ export const createSession = (
         bodyFields: fields,
         missingFields: missingFields(fields, fieldValues),
         missingBody: Boolean(operation.requestBody?.required) && request.body === undefined,
+        fileBody,
         serverIndex: selection.index,
         serverVariables: serverVariableValues(servers[selection.index], selection.variables),
         serverUrl,
@@ -146,6 +151,10 @@ export const createSession = (
     updateDraft((draft) => withParameter(draft, key, value))
 
   const setBody = (body: string) => updateDraft((draft) => withBody(draft, body))
+
+  /** A file to send as the whole body; `undefined` goes back to the text. */
+  const setBodyFile = (file: FileLike | undefined) =>
+    updateDraft((draft) => withBodyFile(draft, file))
 
   const setField = (name: string, text: string) =>
     updateDraft((draft) => withField(draft, name, text))
@@ -212,6 +221,7 @@ export const createSession = (
     getSnapshot,
     setParameter,
     setBody,
+    setBodyFile,
     setField,
     setFiles,
     setMediaType,
