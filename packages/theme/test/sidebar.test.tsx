@@ -247,6 +247,16 @@ describe("sidebar layout", () => {
     )
   })
 
+  it("shows the request in the chosen language", () => {
+    render(<ApiReference model={model} />)
+    const panel = screen.getByRole("complementary", { name: "Example and try it" })
+    fireEvent.change(within(panel).getByLabelText("Language"), { target: { value: "Python" } })
+    expect(within(panel).queryByLabelText("curl")).toBeNull()
+    expect(within(panel).getByLabelText("Python").textContent).toMatch(
+      /^import requests\n\nresponse = requests\.post\(/,
+    )
+  })
+
   it("opens the drawer from the Try it button and closes it", () => {
     render(<ApiReference model={model} tryIt="drawer" />)
     const button = screen.getByRole("button", { name: "Try it" })

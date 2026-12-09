@@ -160,6 +160,9 @@ export type Server = {
 /** A webhook is a request the API sends to you, not one you send to it. */
 export type OperationKind = "operation" | "webhook"
 
+/** A sample the spec's author wrote, from `x-codeSamples`. */
+export type CodeSample = { lang: string; label?: string; source: string }
+
 export type NormalizedOperation = {
   id: string
   kind: OperationKind
@@ -178,6 +181,7 @@ export type NormalizedOperation = {
   responses: Response[]
   security: SecurityRequirement[]
   servers: Server[]
+  codeSamples: CodeSample[]
 }
 
 export type Tag = {

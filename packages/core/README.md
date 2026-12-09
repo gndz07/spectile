@@ -72,6 +72,7 @@ Each operation is complete on its own, so you don't need to look anything up:
 - `parameters`: path-level and operation-level parameters, merged (the operation's win).
 - `requestBody`, `responses`: each with its content types, schemas and examples, and for form bodies, the `encoding` of each property.
 - `security`, `servers`: inherited from the top level when the operation doesn't set its own. `security: []` means "no auth".
+- `codeSamples`: `{ lang, label?, source }` for each entry of `x-codeSamples`.
 
 The model is plain JSON. You can `JSON.stringify` it, cache it, or send it from a server to the browser.
 
@@ -118,6 +119,8 @@ const request = buildRequest(model, operation, {
 // { method: "POST", url: "https://…/pets/7?tags=a&tags=b", headers: {…}, body: "…" }
 
 toCurl(request) // curl 'https://…' -H '…' --data-raw '…' (-X only when curl wouldn't pick the method itself, --globoff when the URL has [] or {})
+toFetch(request) // JavaScript: const response = await fetch("https://…", { … })
+toPython(request) // Python: response = requests.post("https://…", …)
 ```
 
 - **Parameters** are keyed by `parameterKey(parameter)`, which is `"<in>.<name>"`. Arrays and objects follow the parameter's `style` and `explode`, as the OpenAPI spec says; a parameter defined with `content` is sent as one value in that media type. Empty values are left out. A required parameter without a value is written as `{name}` and listed in `request.placeholders`, so check `missingParameters` before sending.

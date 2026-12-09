@@ -1,4 +1,12 @@
-import { type ExampleOptions, type MediaType, toCurl } from "@spectile/core"
+import {
+  type ExampleOptions,
+  type HttpRequest,
+  type MediaType,
+  type NormalizedOperation,
+  toCurl,
+  toFetch,
+  toPython,
+} from "@spectile/core"
 import {
   Example,
   Operation,
@@ -13,7 +21,7 @@ import { useTheme } from "./context"
 import { CloseButton, Dialog } from "./dialog"
 import { SelectedExample } from "./examples"
 import { ChevronIcon, PlayIcon } from "./icons"
-import { useOperationUi, usePanelTab } from "./operation-state"
+import { useCodeLanguage, useOperationUi, usePanelTab } from "./operation-state"
 import { Collapse } from "./presence"
 import { TryItSheet } from "./sheet"
 import { Segmented, Tabs } from "./tabs"
@@ -108,19 +116,45 @@ const ResponseExample = () => {
   )
 }
 
-type RequestView = "curl" | "body"
+type RequestView = "code" | "body"
 
-/** One request block: the curl, or the body on its own, with a switch when both exist. */
+type Snippet = { label: string; text: (request: HttpRequest) => string }
+
+const GENERATED: Snippet[] = [
+  { label: "cURL", text: toCurl },
+  { label: "JavaScript", text: toFetch },
+  { label: "Python", text: toPython },
+]
+
+/** The spec's own samples, which don't follow the form, then the generated ones for languages it left out. */
+const snippetsFor = ({ codeSamples }: NormalizedOperation): Snippet[] => {
+  const written = codeSamples.map(({ lang, label, source }) => ({
+    label: label ?? lang,
+    text: () => source,
+  }))
+  const taken = new Set(
+    codeSamples
+      .flatMap(({ lang, label }) => [lang, label ?? lang])
+      .map((name) => name.toLowerCase()),
+  )
+  return [...written, ...GENERATED.filter(({ label }) => !taken.has(label.toLowerCase()))]
+}
+
+/** One request block: the code in a chosen language, or the body on its own, with a switch when both exist. */
 const RequestExample = () => {
-  const { requestBody, kind } = useOperationContext()
+  const operation = useOperationContext()
+  const { requestBody, kind } = operation
   const { draft, request } = useTryItContext()
-  const [view, setView] = useState<RequestView>("curl")
+  const [view, setView] = useState<RequestView>("code")
+  const [language, setLanguage] = useCodeLanguage()
+  const snippets = snippetsFor(operation)
+  const snippet = snippets.find(({ label }) => label === language) ?? snippets[0]!
   const selected =
     requestBody?.content.find(({ mediaType }) => mediaType === draft.mediaType) ??
     requestBody?.content[0]
   const media = selected && hasExample(selected) ? selected : undefined
   const options = [
-    ...(kind === "operation" ? [{ value: "curl" as const, label: "cURL" }] : []),
+    ...(kind === "operation" ? [{ value: "code" as const, label: "Code" }] : []),
     ...(media ? [{ value: "body" as const, label: mediaTypeLabel(media.mediaType) }] : []),
   ]
   const shown = options.find((option) => option.value === view)?.value ?? options[0]?.value
@@ -128,6 +162,7 @@ const RequestExample = () => {
   const switcher = options.length > 1 && (
     <Segmented label="Request format" options={options} selected={shown} onSelect={setView} />
   )
+  const text = snippet.text(request)
   return shown === "body" && media ? (
     <ExampleSection
       title="Request"
@@ -142,11 +177,28 @@ const RequestExample = () => {
       controls={
         <>
           {switcher}
-          <CopyButton text={toCurl(request)} label="Copy curl" />
+          <select
+            className="spectile-select"
+            data-size="small"
+            aria-label="Language"
+            value={snippet.label}
+            onChange={(event) => setLanguage(event.currentTarget.value)}
+          >
+            {snippets.map(({ label }) => (
+              <option key={label}>{label}</option>
+            ))}
+          </select>
+          <CopyButton text={text} label={`Copy ${snippet.label}`} />
         </>
       }
     >
-      <CurlPreview />
+      {snippet.text === toCurl ? (
+        <CurlPreview />
+      ) : (
+        <pre className="spectile-code" aria-label={snippet.label} tabIndex={0}>
+          {text}
+        </pre>
+      )}
     </PanelSection>
   )
 }

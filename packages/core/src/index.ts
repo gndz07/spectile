@@ -35,4 +35,5 @@ export {
   isTextMediaType,
 } from "./request/media-type"
 export { type CurlToken, toCurl, toCurlTokens } from "./request/curl"
+export { toFetch, toPython } from "./request/snippets"
 export type * from "./model"

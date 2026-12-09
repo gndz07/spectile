@@ -15,15 +15,27 @@ export type PanelTab = "example" | "try-it"
 
 const PanelTabContext = createContext<[PanelTab, (tab: PanelTab) => void] | undefined>(undefined)
 
-/** The panel's tab, kept above the operations so it stays as picked from one to the next. */
+const CodeLanguageContext = createContext<[string, (language: string) => void] | undefined>(
+  undefined,
+)
+
+/** The panel's tab and code language, kept above the operations so they stay as picked from one to the next. */
 export const PanelTabProvider = ({ children }: { children: ReactNode }) => (
-  <PanelTabContext value={useState<PanelTab>("example")}>{children}</PanelTabContext>
+  <PanelTabContext value={useState<PanelTab>("example")}>
+    <CodeLanguageContext value={useState("cURL")}>{children}</CodeLanguageContext>
+  </PanelTabContext>
 )
 
 export const usePanelTab = () => {
   const tab = useContext(PanelTabContext)
   if (!tab) throw new Error("Missing <PanelTabProvider>")
   return tab
+}
+
+export const useCodeLanguage = () => {
+  const language = useContext(CodeLanguageContext)
+  if (!language) throw new Error("Missing <PanelTabProvider>")
+  return language
 }
 
 const OperationUiContext = createContext<OperationUi | undefined>(undefined)

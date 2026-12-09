@@ -6,10 +6,12 @@ import {
   asString,
   asStrings,
   entries,
+  isObject,
   isOneOf,
 } from "../json/read"
 import { issue } from "../json/refs"
 import {
+  type CodeSample,
   type Encoding,
   type Example,
   type Header,
@@ -196,6 +198,16 @@ const securityOf = (context: Context, { kind }: PathItem, operation: Located) =>
     operation.value.security ?? (kind === "operation" ? context.document.security : undefined),
   )
 
+const codeSamples = ({ value }: Located): CodeSample[] =>
+  asArray(value["x-codeSamples"] ?? value["x-code-samples"]).flatMap((sample) => {
+    if (!isObject(sample)) return []
+    const source = asString(sample.source)
+    const lang = asString(sample.lang) ?? asString(sample.label)
+    return source === undefined || lang === undefined
+      ? []
+      : [{ lang, label: asString(sample.label), source }]
+  })
+
 const operationDraft = (
   context: Context,
   item: PathItem,
@@ -220,6 +232,7 @@ const operationDraft = (
   responses: responses(context, operation),
   security: securityOf(context, item, operation),
   servers: serversOf(context, item, operation),
+  codeSamples: codeSamples(operation),
 })
 
 const pathOperations = (context: Context, kind: OperationKind, path: string): OperationDraft[] => {
