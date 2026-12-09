@@ -80,7 +80,15 @@ Every other prop goes to the root `<div>`, so `className`, `style`, `id` and `da
 
 ### Overview
 
-When the spec has an `info.description` or security schemes, the sidebar layout opens on an overview: the description, the servers and how to authenticate. An "Overview" entry above the operations leads back to it. Without either, the reference opens on the first operation. The stacked layout shows the description under its title.
+When the spec has an `info.description` or security schemes, the sidebar layout opens on an overview: the description, the servers, how to authenticate (OAuth flows and scopes included) and every named schema. An "Overview" entry above the operations leads back to it. Without either, the reference opens on the first operation. The stacked layout shows the description under its title.
+
+### What the spec adds
+
+- **`x-tagGroups`** puts the sidebar's tags under section headings, in that order. Tags no group lists come last.
+- **`x-displayName`** on a tag (or its `summary` in OpenAPI 3.2) is shown in place of its name.
+- **`x-codeSamples`** on an operation adds its samples to the request example's language list, next to the generated cURL, JavaScript and Python. A sample in one of those languages replaces the generated one.
+- **`callbacks`** and response **`links`** are listed under the operation's responses.
+- A request body that is one file, such as `application/octet-stream`, gets a file picker in try-it.
 
 ### Deep links
 
