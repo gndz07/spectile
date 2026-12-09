@@ -399,13 +399,32 @@ export const TryItRequest = ({ actions }: { actions?: ReactNode }) => (
 
 const WAITING = { idle: "Send the request to see the response here.", pending: "Sending…" }
 
+/** Mounted before there is anything to say, or screen readers wouldn't announce the change. */
+const Announcement = () => {
+  const { result } = useTryItContext()
+  const text =
+    result.status === "pending"
+      ? WAITING.pending
+      : result.status === "done"
+        ? `Response ${result.response.status} ${result.response.statusText}`.trim()
+        : ""
+  return (
+    <p className="spectile-visually-hidden" role="status">
+      {text}
+    </p>
+  )
+}
+
 /** Says where the response will appear until there is one. */
 export const TryItResponse = () => {
   const { status } = useTryItContext().result
   return (
     <div className="spectile-try-it-response">
+      <Announcement />
       {(status === "idle" || status === "pending") && (
-        <p className="spectile-muted">{WAITING[status]}</p>
+        <p className="spectile-muted" aria-hidden={status === "pending"}>
+          {WAITING[status]}
+        </p>
       )}
       <NetworkError />
       <ResponseResult />

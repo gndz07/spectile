@@ -1,5 +1,13 @@
 import { withoutUndefined } from "../json/read"
-import type { SchemaNode, SchemaProperty, SchemaRef, SchemaType, SpecModel } from "../model"
+import type {
+  Constraints,
+  NumericConstraint,
+  SchemaNode,
+  SchemaProperty,
+  SchemaRef,
+  SchemaType,
+  SpecModel,
+} from "../model"
 import { getSchema } from "./get"
 
 const accepts = (types: readonly SchemaType[], type: SchemaType) =>
@@ -22,6 +30,40 @@ const mergeProperties = (earlier: SchemaProperty[], later: SchemaProperty[]) => 
   ...new Map([...earlier, ...later].map((property) => [property.name, property])).values(),
 ]
 
+const LOWER_BOUNDS: NumericConstraint[] = [
+  "minimum",
+  "exclusiveMinimum",
+  "minLength",
+  "minItems",
+  "minProperties",
+]
+
+const UPPER_BOUNDS: NumericConstraint[] = [
+  "maximum",
+  "exclusiveMaximum",
+  "maxLength",
+  "maxItems",
+  "maxProperties",
+]
+
+/** A value has to satisfy every part, so the tightest bound holds; `later` wins for the rest. */
+const mergeConstraints = (earlier: Constraints, later: Constraints): Constraints => {
+  const tightest = (names: NumericConstraint[], pick: (...values: number[]) => number) =>
+    names.flatMap((name) => {
+      const values = [earlier[name], later[name]].filter((value) => value !== undefined)
+      return values.length > 0 ? [[name, pick(...values)] as const] : []
+    })
+  return {
+    ...earlier,
+    ...withoutUndefined(later),
+    ...Object.fromEntries([
+      ...tightest(LOWER_BOUNDS, Math.max),
+      ...tightest(UPPER_BOUNDS, Math.min),
+    ]),
+    ...((earlier.uniqueItems || later.uniqueItems) && { uniqueItems: true }),
+  }
+}
+
 /** `later` wins wherever both set a value. */
 const combine = (earlier: SchemaNode, later: SchemaNode): SchemaNode => {
   const required = [...new Set([...earlier.required, ...later.required])]
@@ -34,7 +76,7 @@ const combine = (earlier: SchemaNode, later: SchemaNode): SchemaNode => {
     readOnly: earlier.readOnly || later.readOnly,
     writeOnly: earlier.writeOnly || later.writeOnly,
     examples: later.examples.length > 0 ? later.examples : earlier.examples,
-    constraints: { ...earlier.constraints, ...withoutUndefined(later.constraints) },
+    constraints: mergeConstraints(earlier.constraints, later.constraints),
     required,
     properties: mergeProperties(earlier.properties, later.properties).map((property) => ({
       ...property,

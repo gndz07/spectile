@@ -375,7 +375,7 @@ Send real requests from the docs. Place it inside `Operation.Root`.
 | `TryIt.Field`                 | an `<input>` for one property of a form or multipart body (prop `field`): `type="file"` with `accept` and `multiple` for files, else text pre-filled from examples          |
 | `TryIt.Send`                  | a submit `<button>`, disabled while sending                                                                                                                                 |
 | `TryIt.Cancel`                | a `<button>` that stops the request; only while one is pending                                                                                                              |
-| `TryIt.Status`                | `200 OK`, once a response arrives (`aria-live="polite"`)                                                                                                                    |
+| `TryIt.Status`                | `200 OK`, once a response arrives. To have it announced, put it in a `role="status"` element that is on the page before the response                                        |
 | `TryIt.Duration`              | how long it took, e.g. `85 ms`                                                                                                                                              |
 | `TryIt.Size`                  | the body's size, e.g. `1.5 KB`                                                                                                                                              |
 | `TryIt.ResponseBody`          | the response body, pretty-printed when it's JSON                                                                                                                            |

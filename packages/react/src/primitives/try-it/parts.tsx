@@ -85,7 +85,6 @@ export const Status = (props: TextProps) => {
   return (
     <Text
       value={response && `${response.status} ${response.statusText}`.trim()}
-      aria-live="polite"
       data-status={response?.status}
       data-ok={response && response.status >= 200 && response.status < 300 ? "" : undefined}
       {...props}

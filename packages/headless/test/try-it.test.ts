@@ -451,6 +451,18 @@ describe("credential storage", () => {
     })
   })
 
+  it("leaves what another instance saved since in place", () => {
+    const storage = memoryStorage()
+    const first = createTryIt(model, { storage })
+    const second = createTryIt(model, { storage })
+    first.setCredential("apiKey", "secret")
+    second.setCredential("basic", { username: "ada", password: "pw" })
+    first.setCredential("apiKey", undefined)
+    expect(createTryIt(model, { storage }).getSnapshot().credentials).toEqual({
+      basic: { username: "ada", password: "pw" },
+    })
+  })
+
   it("keys storage by the spec's title and servers unless given a key", () => {
     const storage = memoryStorage()
     createTryIt(model, { storage }).setCredential("apiKey", "a")

@@ -21,14 +21,28 @@ const model = normalize({
         ],
       },
       Mixed: { allOf: [{ type: "string" }, { type: "object", properties: { a: {} } }] },
-      Count: { allOf: [{ type: "number", minimum: 1 }, { type: "integer", maximum: 9 }] },
+      Count: {
+        allOf: [
+          { type: "number", minimum: 1 },
+          { type: "integer", maximum: 9 },
+        ],
+      },
+      Narrow: {
+        allOf: [
+          { type: "string", minLength: 5, maxLength: 10 },
+          { type: "string", minLength: 2, maxLength: 20, pattern: "^a" },
+        ],
+      },
       Node: {
         type: "object",
         properties: { child: { $ref: "#/components/schemas/Node" } },
         allOf: [{ $ref: "#/components/schemas/Node" }],
       },
       Choice: {
-        allOf: [{ oneOf: [{ type: "string" }, { type: "integer" }] }, { oneOf: [{ type: "boolean" }] }],
+        allOf: [
+          { oneOf: [{ type: "string" }, { type: "integer" }] },
+          { oneOf: [{ type: "boolean" }] },
+        ],
       },
     },
   },
@@ -68,6 +82,10 @@ describe("mergeAllOf", () => {
     })
   })
 
+  it("keeps the tightest bound when parts disagree", () => {
+    expect(merged("Narrow").constraints).toEqual({ minLength: 5, maxLength: 10, pattern: "^a" })
+  })
+
   it("keeps a part that refers back to the schema separate", () => {
     expect(merged("Node").allOf).toEqual([
       { pointer: "#/components/schemas/Node", refName: "Node", circular: true },
@@ -77,7 +95,9 @@ describe("mergeAllOf", () => {
   it("lifts a oneOf from a part, keeping a second one separate", () => {
     const choice = merged("Choice")
     expect(choice.oneOf).toHaveLength(2)
-    expect(choice.allOf).toEqual([expect.objectContaining({ pointer: expect.stringMatching(/1$/) })])
+    expect(choice.allOf).toEqual([
+      expect.objectContaining({ pointer: expect.stringMatching(/1$/) }),
+    ])
   })
 
   it("is used for examples and form fields", () => {
@@ -88,7 +108,11 @@ describe("mergeAllOf", () => {
       role: "text",
     })
     expect(
-      bodyFields(model, { mediaType: "application/x-www-form-urlencoded", schema: ref, examples: [] }),
+      bodyFields(model, {
+        mediaType: "application/x-www-form-urlencoded",
+        schema: ref,
+        examples: [],
+      }),
     ).toMatchObject([
       { name: "id", required: true },
       { name: "name", required: true },

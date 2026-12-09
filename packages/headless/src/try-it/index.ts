@@ -32,12 +32,18 @@ export const createTryIt = (model: SpecModel, options: TryItOptions = {}) => {
     credentials: storage && !options.deferStorage ? readCredentials(storage, storageKey) : {},
   })
   if (storage) {
+    // Only what changed here is written, so another instance on the same storage keeps its own edits.
     let saved = store.getSnapshot().credentials
     store.subscribe(() => {
       const { credentials } = store.getSnapshot()
       if (credentials === saved) return
+      const stored = readCredentials(storage, storageKey)
+      const kept = Object.entries(stored).filter(
+        ([name]) => !(name in saved) || name in credentials,
+      )
+      const changed = Object.entries(credentials).filter(([name, value]) => saved[name] !== value)
       saved = credentials
-      writeCredentials(storage, storageKey, credentials)
+      writeCredentials(storage, storageKey, Object.fromEntries([...kept, ...changed]))
     })
   }
   const context: SessionContext = {
