@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 import { useTheme } from "./context"
 import { useHashNavigation } from "./hash"
 import { OperationPage } from "./operation"
+import { PanelTabProvider } from "./operation-state"
 import { Sidebar } from "./sidebar"
 import { StackedReference } from "./stacked"
 import { TopBar } from "./top-bar"
@@ -23,7 +24,7 @@ const useScrollToTop = (key: string | undefined) => {
 }
 
 const SidebarReference = () => {
-  useHashNavigation()
+  useHashNavigation(undefined, { firstWhenEmpty: true })
   const ref = useScrollToTop(useOperation()?.id)
   return (
     <div ref={ref} className="spectile-sidebar-layout">
@@ -34,5 +35,8 @@ const SidebarReference = () => {
 }
 
 /** The docs once the model is ready. */
-export const Reference = () =>
-  useTheme().layout === "stacked" ? <StackedReference /> : <SidebarReference />
+export const Reference = () => (
+  <PanelTabProvider>
+    {useTheme().layout === "stacked" ? <StackedReference /> : <SidebarReference />}
+  </PanelTabProvider>
+)

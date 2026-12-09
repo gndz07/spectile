@@ -66,7 +66,7 @@ const ResponseItem = ({ response }: { response: ResponseModel }) => {
           type="button"
           className="spectile-disclosure"
           aria-expanded={open}
-          aria-controls={id}
+          aria-controls={open ? id : undefined}
           aria-describedby={`${id}-description`}
           onClick={(event) => {
             event.stopPropagation()

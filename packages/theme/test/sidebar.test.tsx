@@ -76,6 +76,22 @@ describe("sidebar layout", () => {
     expect(window.location.hash).toBe("#health")
   })
 
+  it("adds a history entry per picked operation and keeps the panel's tab", () => {
+    render(<ApiReference model={model} />)
+    const entries = window.history.length
+    fireEvent.click(screen.getByRole("tab", { name: "Try it" }))
+    fireEvent.click(screen.getByRole("treeitem", { name: /\/health/ }))
+    expect(window.history.length).toBe(entries + 1)
+    expect(screen.getByRole("tab", { name: "Try it" }).getAttribute("aria-selected")).toBe("true")
+  })
+
+  it("follows the page's heading level and main landmark", () => {
+    render(<ApiReference model={model} headingLevel={2} mainLandmark={false} />)
+    expect(screen.getByRole("heading", { level: 2, name: "Add a pet" })).toBeDefined()
+    expect(screen.getByRole("heading", { level: 3, name: "Path parameters" })).toBeDefined()
+    expect(screen.queryByRole("main")).toBeNull()
+  })
+
   it("filters with search and offers to clear an empty result", () => {
     render(<ApiReference model={model} />)
     const search = screen.getByRole("searchbox", { name: "Search operations" })

@@ -6,6 +6,10 @@ export type ThemeSettings = ResolvedLayout & {
   preference: { tryIt: TryItPreference }
   searchShortcut: boolean
   logo?: ReactNode
+  /** The level of the page's title; every other heading counts down from it. */
+  headingLevel: 1 | 2 | 3
+  /** Whether the operation's content is the page's `<main>`. */
+  mainLandmark: boolean
 }
 
 const ThemeContext = createContext<ThemeSettings | undefined>(undefined)

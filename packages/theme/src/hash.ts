@@ -1,15 +1,24 @@
 import { type SpecModel, findOperation } from "@spectile/core"
 import { isSearchShortcut, operationHash, parseOperationHash } from "@spectile/headless"
-import { useNavigation, useSpectile } from "@spectile/react"
+import { useSpectile } from "@spectile/react"
 import { useCallback, useEffect, useLayoutEffect } from "react"
+
+export const firstOperationId = (model: SpecModel) =>
+  model.operations[0]?.id ?? model.webhooks[0]?.id
 
 /** The operation `#operationId` in the page URL names, if any. Browser only. */
 const hashOperationId = (model: SpecModel) =>
   findOperation(model, parseOperationHash(window.location.hash))?.id
 
-/** Writes `#operationId` without adding a history entry. Only called on user choice, never on load. */
-export const writeOperationHash = (id: string) =>
-  window.history.replaceState(window.history.state, "", operationHash(id))
+/**
+ * Writes `#operationId`. `push` adds a history entry, so Back returns to the operation before;
+ * without it the current entry is replaced. Only called on user choice, never on load.
+ */
+export const writeOperationHash = (id: string, { push = false } = {}) => {
+  const hash = operationHash(id)
+  if (hash === window.location.hash) return
+  window.history[push ? "pushState" : "replaceState"](window.history.state, "", hash)
+}
 
 /** A plain click on a link to the hash the page already has, which fires no `hashchange`. */
 const isSameHashClick = (event: MouseEvent) => {
@@ -22,17 +31,22 @@ const isSameHashClick = (event: MouseEvent) => {
 /**
  * Opens the operation the hash names: once after mounting, so the first render is the same on the
  * server and in the browser, then whenever someone follows a deep link on the page, including a
- * second time.
+ * second time. With `firstWhenEmpty`, a URL without a hash shows the first operation, which is
+ * where Back ends up once every picked operation has been stepped through.
  */
-export const useHashNavigation = (onNavigate?: (id: string) => void) => {
-  const { model } = useSpectile()
-  const { setActive } = useNavigation()
+export const useHashNavigation = (
+  onNavigate?: (id: string) => void,
+  { firstWhenEmpty = false } = {},
+) => {
+  const { model, navigation } = useSpectile()
+  const { setActive } = navigation
   const onHashChange = useCallback(() => {
-    const id = hashOperationId(model)
+    const empty = firstWhenEmpty && !window.location.hash
+    const id = hashOperationId(model) ?? (empty ? firstOperationId(model) : undefined)
     if (!id) return
     setActive(id)
     onNavigate?.(id)
-  }, [model, setActive, onNavigate])
+  }, [model, setActive, onNavigate, firstWhenEmpty])
   useLayoutEffect(onHashChange, [onHashChange])
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

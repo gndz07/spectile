@@ -40,7 +40,14 @@ describe("ApiReference", () => {
       document,
       warnings: [{ code: "invalid-document", message: "Bad thing", pointer: "#/paths" }],
     })
-    render(<ApiReference spec="https://example.com/openapi.json" layout="stacked" tryIt={false} />)
+    render(
+      <ApiReference
+        spec="https://example.com/openapi.json"
+        layout="stacked"
+        tryIt={false}
+        showWarnings
+      />,
+    )
     expect(screen.getByRole("status", { name: "Loading API reference" })).toBeDefined()
     expect(await screen.findByRole("heading", { level: 1, name: "Pets" })).toBeDefined()
     expect(loadSpec).toHaveBeenCalledWith("https://example.com/openapi.json")

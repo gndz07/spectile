@@ -13,7 +13,7 @@ import { useTheme } from "./context"
 import { CloseButton, Dialog } from "./dialog"
 import { SelectedExample } from "./examples"
 import { ChevronIcon, PlayIcon } from "./icons"
-import { useOperationUi } from "./operation-state"
+import { useOperationUi, usePanelTab } from "./operation-state"
 import { Collapse } from "./presence"
 import { TryItSheet } from "./sheet"
 import { Segmented, Tabs } from "./tabs"
@@ -158,8 +158,6 @@ const PanelExample = () => (
   </>
 )
 
-type PanelTab = "example" | "try-it"
-
 const PANEL_LABEL = "Example and try it"
 
 /** The panel while no operation is open, in the stacked layout. */
@@ -173,7 +171,7 @@ export const EmptyPanel = () => (
 
 /** The right-hand column: Example (default) and Try it tabs. It never switches tabs by itself. */
 export const Panel = () => {
-  const [tab, setTab] = useState<PanelTab>("example")
+  const [tab, setTab] = usePanelTab()
   const { kind } = useOperationContext()
   return (
     <aside className="spectile-panel" aria-label={PANEL_LABEL}>

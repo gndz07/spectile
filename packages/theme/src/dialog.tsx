@@ -17,6 +17,7 @@ type DialogProps = {
  */
 export const Dialog = ({ open, onClose, label, className, children }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null)
+  const pressedScrim = useRef(false)
   const rendered = usePresence(open, ref)
   useLayoutEffect(() => {
     const dialog = ref.current
@@ -37,8 +38,12 @@ export const Dialog = ({ open, onClose, label, className, children }: DialogProp
       aria-label={label}
       className={`spectile-overlay ${className}`}
       onClose={onClose}
+      onPointerDown={(event) => {
+        pressedScrim.current = event.target === event.currentTarget
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        // A text selection dragged out of a field ends on the scrim too, but didn't start there.
+        if (event.target === event.currentTarget && pressedScrim.current) onClose()
       }}
     >
       {rendered && <div className="spectile-dialog-body">{children}</div>}

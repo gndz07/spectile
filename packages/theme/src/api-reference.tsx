@@ -5,6 +5,7 @@ import { type ComponentPropsWithRef, type ReactNode, useMemo, useRef } from "rea
 import { type ThemeSettings, ThemeProvider } from "./context"
 import { type Layout, type TryItPreference, resolveLayout } from "./layout"
 import { defaultRenderMarkdown } from "./markdown"
+import { firstOperationId } from "./hash"
 import { Reference } from "./reference"
 import { LoadFailed, Loading, NoOperations, Warnings } from "./states"
 import { type SpecInput, specUrl, useSpec } from "./use-spec"
@@ -22,6 +23,12 @@ type Options = {
   renderMarkdown?: RenderMarkdown
   /** Shown before the API title. */
   logo?: ReactNode
+  /** Lists the problems found in the spec above the reference. For its author, so off by default. */
+  showWarnings?: boolean
+  /** The level of the page's title, 1 by default; the headings under it follow. */
+  headingLevel?: 1 | 2 | 3
+  /** `false` when the page has a `<main>` of its own around the reference. */
+  mainLandmark?: boolean
 }
 
 type Source =
@@ -34,21 +41,25 @@ type Source =
 
 export type ApiReferenceProps = Options & Source & Omit<ComponentPropsWithRef<"div">, "children">
 
-type ContentOptions = Pick<Options, "tryItOptions" | "renderMarkdown">
+type ContentOptions = Pick<Options, "tryItOptions" | "renderMarkdown" | "showWarnings">
 
 type ReadyProps = ContentOptions & { model: SpecModel; warnings?: Issue[] }
 
 /** A deep link is applied after mounting (`useHashNavigation`), so server and browser render the same first. */
-const initialOperation = (model: SpecModel) => model.operations[0]?.id ?? model.webhooks[0]?.id
-
-const Ready = ({ model, warnings = [], tryItOptions, renderMarkdown }: ReadyProps) => (
+const Ready = ({
+  model,
+  warnings = model.warnings,
+  tryItOptions,
+  renderMarkdown,
+  showWarnings,
+}: ReadyProps) => (
   <SpectileProvider
     model={model}
-    defaultActiveId={initialOperation(model)}
+    defaultActiveId={firstOperationId(model)}
     tryItOptions={tryItOptions}
     renderMarkdown={renderMarkdown}
   >
-    {warnings.length > 0 && <Warnings warnings={warnings} />}
+    {showWarnings && warnings.length > 0 && <Warnings warnings={warnings} />}
     {model.operations.length + model.webhooks.length > 0 ? <Reference /> : <NoOperations />}
   </SpectileProvider>
 )
@@ -79,6 +90,9 @@ export const ApiReference = ({
   searchShortcut = layout === "sidebar",
   renderMarkdown = defaultRenderMarkdown,
   logo,
+  showWarnings = false,
+  headingLevel = 1,
+  mainLandmark = true,
   className,
   ref,
   ...props
@@ -88,10 +102,17 @@ export const ApiReference = ({
   const width = useWidth(rootRef)
   const resolved = useMemo(() => resolveLayout({ layout, tryIt, width }), [layout, tryIt, width])
   const settings = useMemo<ThemeSettings>(
-    () => ({ ...resolved, preference: { tryIt }, searchShortcut, logo }),
-    [resolved, tryIt, searchShortcut, logo],
+    () => ({
+      ...resolved,
+      preference: { tryIt },
+      searchShortcut,
+      logo,
+      headingLevel,
+      mainLandmark,
+    }),
+    [resolved, tryIt, searchShortcut, logo, headingLevel, mainLandmark],
   )
-  const content: ContentOptions = { tryItOptions, renderMarkdown }
+  const content: ContentOptions = { tryItOptions, renderMarkdown, showWarnings }
   return (
     <div
       {...props}

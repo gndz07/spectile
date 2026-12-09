@@ -56,8 +56,11 @@ If you force a mode with `data-theme` on `<html>`, set `color-scheme` to match.
 | `searchShortcut` | on in `sidebar` | `/` focuses search                                                                                                                                                                   |
 | `renderMarkdown` | react-markdown  | `(markdown) => ReactNode` for descriptions. The default leaves raw HTML out.                                                                                                         |
 | `logo`           |                 | Shown before the API title, e.g. `<img src="/logo.svg" alt="" />`. An `<img>` or `<svg>` is `--spectile-logo-height` (24px) tall. Use `alt=""` when the title already names the API. |
+| `showWarnings`   | `false`         | Lists the problems found in the spec above the reference. Meant for the spec's author, e.g. `showWarnings={import.meta.env.DEV}`.                                                    |
+| `headingLevel`   | `1`             | The level of the page's title: the operation's name, or the API's in the stacked layout. Every heading under it follows. Use `2` when the page has an `<h1>` of its own.             |
+| `mainLandmark`   | `true`          | The operation's content is a `<main>`. Set `false` when the page already has one around the reference.                                                                               |
 
-Pass `spec` or `model`, not both. With `spec`, the reference shows a loading state, a failure with a "Try again" button, and any warnings the spec produced. A `spec` object is reloaded when its identity changes, so keep it stable (a constant, or `useMemo`). The same goes for `model`: a new one starts the reference over, losing the open operation, what people typed into try-it and their responses. `tryItOptions` is read when the spec or model is first ready, so later changes to it are ignored.
+Pass `spec` or `model`, not both. With `spec`, the reference shows a loading state and a failure with a "Try again" button. A `spec` object is reloaded when its identity changes, so keep it stable (a constant, or `useMemo`). The same goes for `model`: a new one starts the reference over, losing the open operation, what people typed into try-it and their responses. `tryItOptions` is read when the spec or model is first ready, so later changes to it are ignored.
 
 If the spec's servers are relative (`/api/v3`), try-it resolves them against the spec's URL, as OpenAPI says. With `model`, or a document passed as an object or text, they resolve against the page; set `tryItOptions.baseUrl` to change that.
 
@@ -77,7 +80,7 @@ Every other prop goes to the root `<div>`, so `className`, `style`, `id` and `da
 
 ### Deep links
 
-Picking an operation writes `#operationId` to the URL, replacing the current history entry rather than adding one, and a link to `#operationId` opens it. In the stacked layout, the operation also scrolls into view. A hash in the URL when the page loads is applied right after the reference mounts, so a server render and the browser's first render match.
+Picking an operation writes `#operationId` to the URL, and a link to `#operationId` opens it. In the sidebar layout each pick adds a history entry, so Back returns to the operation before. In the stacked layout, where rows open in place, the current entry is replaced, and a linked operation also scrolls into view. A hash in the URL when the page loads is applied right after the reference mounts, so a server render and the browser's first render match.
 
 The hash belongs to the reference, so don't combine it with a hash-based router on the same page.
 

@@ -6,7 +6,7 @@ import {
   useRequestBody,
   useRequestBodyMedia,
 } from "@spectile/react"
-import { DocsLink, SectionTitle, Tag, mediaTypeLabel } from "./bits"
+import { DocsLink, Heading, SectionTitle, Tag, mediaTypeLabel } from "./bits"
 import { useTheme } from "./context"
 import { OperationUiProvider } from "./operation-state"
 import { Parameters } from "./parameters"
@@ -38,7 +38,7 @@ const OperationHeader = () => {
   return (
     <header className="spectile-operation-header">
       <div className="spectile-title-row">
-        <h1 className="spectile-operation-title">{summary ?? path}</h1>
+        <Heading className="spectile-operation-title">{summary ?? path}</Heading>
         {deprecated && <Tag tone="deprecated">deprecated</Tag>}
       </div>
       <TryItButton />
@@ -127,15 +127,16 @@ const OperationDetails = () => {
 /** The active operation as a page, with the panel beside it when there is room. */
 export const OperationPage = () => {
   const operation = useOperation()
-  const { tryIt } = useTheme()
+  const { tryIt, mainLandmark } = useTheme()
+  const Content = mainLandmark ? "main" : "div"
   if (!operation) return null
   return (
     <OperationUiProvider key={operation.id} operation={operation}>
       <Operation.Root operation={operation} className="spectile-operation-page">
-        <main className="spectile-content">
+        <Content className="spectile-content">
           <OperationHeader />
           <OperationDetails />
-        </main>
+        </Content>
         {tryIt === "panel" && <Panel />}
       </Operation.Root>
     </OperationUiProvider>

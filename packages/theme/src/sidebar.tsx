@@ -28,7 +28,7 @@ const OperationTree = ({ onSelect }: { onSelect?: () => void }) => (
                 operation={operation}
                 className="spectile-nav-item"
                 onClick={() => {
-                  writeOperationHash(operation.id)
+                  writeOperationHash(operation.id, { push: true })
                   onSelect?.()
                 }}
               >

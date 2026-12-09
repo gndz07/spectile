@@ -3,7 +3,7 @@ import { type OperationGroup, firstGroupOf, itemKey } from "@spectile/headless"
 import { Info, Navigation, Operation, useOperationContext, useSpectile } from "@spectile/react"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { DocsLink, SectionLevelProvider, Tag } from "./bits"
+import { DocsLink, Heading, SectionOffsetProvider, Tag } from "./bits"
 import { useTheme } from "./context"
 import { useHashNavigation, writeOperationHash } from "./hash"
 import { ChevronIcon } from "./icons"
@@ -107,7 +107,7 @@ const OperationRow = ({
       onFocus={onUse}
       onPointerDown={onUse}
     >
-      <h3 className="spectile-stacked-heading">
+      <Heading offset={2} className="spectile-stacked-heading">
         <button
           type="button"
           className="spectile-stacked-toggle"
@@ -129,12 +129,12 @@ const OperationRow = ({
           {operation.deprecated && <Tag tone="deprecated">deprecated</Tag>}
           <ChevronIcon />
         </button>
-      </h3>
+      </Heading>
       <Collapse open={isOpen}>
         <OperationUiProvider operation={operation}>
-          <SectionLevelProvider value={4}>
+          <SectionOffsetProvider value={3}>
             <OperationBody id={id} />
-          </SectionLevelProvider>
+          </SectionOffsetProvider>
           {isActive && panelSlot && createPortal(<Panel />, panelSlot)}
         </OperationUiProvider>
       </Collapse>
@@ -144,7 +144,9 @@ const OperationRow = ({
 
 const GroupSection = ({ group, ...rows }: { group: OperationGroup } & RowState) => (
   <Navigation.Group group={group} className="spectile-stacked-group">
-    <h2 className="spectile-group-title">{groupLabel(group)}</h2>
+    <Heading offset={1} className="spectile-group-title">
+      {groupLabel(group)}
+    </Heading>
     <Navigation.GroupDescription className="spectile-description spectile-prose" />
     <DocsLink externalDocs={group.tag?.externalDocs} />
     <div className="spectile-stacked-list">
@@ -160,7 +162,7 @@ const GroupSection = ({ group, ...rows }: { group: OperationGroup } & RowState) 
   </Navigation.Group>
 )
 
-const Heading = () => {
+const PageHeader = () => {
   const { model } = useSpectile()
   const server = model.servers[0]?.url
   return (
@@ -168,9 +170,9 @@ const Heading = () => {
       <div>
         <div className="spectile-stacked-brand">
           <Logo />
-          <h1 className="spectile-stacked-title">
+          <Heading className="spectile-stacked-title">
             <Info.Title />
-          </h1>
+          </Heading>
         </div>
         <p className="spectile-version">
           <Info.Version />
@@ -212,7 +214,7 @@ export const StackedReference = () => {
   return (
     <div className="spectile-stacked-page">
       <div className="spectile-stacked">
-        <Heading />
+        <PageHeader />
         <SearchResultCount />
         <SearchResults>
           <Navigation.Groups>

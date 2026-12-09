@@ -1,13 +1,20 @@
 import type { ExternalDocs as ExternalDocsModel, SchemaNode } from "@spectile/core"
 import { schemaAllowedValues } from "@spectile/headless"
 import { Copy, ExternalDocs, Json, useJsonLine } from "@spectile/react"
-import { type ReactNode, createContext, useContext } from "react"
+import { type ComponentProps, type ReactNode, createContext, useContext } from "react"
+import { useTheme } from "./context"
 import { ChevronIcon, CopyIcon, ExternalLinkIcon } from "./icons"
 
-const SectionLevel = createContext<2 | 4>(2)
+/** A heading `offset` levels below the page's title, whose level is `headingLevel`. */
+export const Heading = ({ offset = 0, ...props }: ComponentProps<"h1"> & { offset?: number }) => {
+  const Tag = `h${Math.min(6, useTheme().headingLevel + offset)}` as "h1"
+  return <Tag {...props} />
+}
 
-/** Section headings sit one level below the operation's heading: h1 on a page, h3 in a stacked row. */
-export const SectionLevelProvider = SectionLevel.Provider
+const SectionOffset = createContext<1 | 3>(1)
+
+/** Section headings sit one level below the operation's heading: the title on a page, the third level in a stacked row. */
+export const SectionOffsetProvider = SectionOffset.Provider
 
 export const SectionTitle = ({
   className = "spectile-section-title",
@@ -15,10 +22,11 @@ export const SectionTitle = ({
 }: {
   className?: string
   children: ReactNode
-}) => {
-  const Heading = `h${useContext(SectionLevel)}` as const
-  return <Heading className={className}>{children}</Heading>
-}
+}) => (
+  <Heading offset={useContext(SectionOffset)} className={className}>
+    {children}
+  </Heading>
+)
 
 export type StatusTone = "success" | "redirect" | "client-error" | "server-error" | "neutral"
 
