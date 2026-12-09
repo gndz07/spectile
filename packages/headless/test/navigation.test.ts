@@ -196,6 +196,21 @@ describe("createNavigation", () => {
     expect(ids).toEqual([...new Set(ids)])
   })
 
+  it("orders tags by their sections, the unlisted ones last", () => {
+    const tagGroups = [
+      { name: "People", tags: ["admin", "users", "unknown"] },
+      { name: "Again", tags: ["users"] },
+    ]
+    const { groups } = createNavigation({ ...model, tagGroups }).getSnapshot()
+    expect(groups.map(({ tag, kind, section }) => [tag?.name ?? kind, section])).toEqual([
+      ["admin", "People"],
+      ["users", "People"],
+      ["pets", undefined],
+      ["operation", undefined],
+      ["webhook", undefined],
+    ])
+  })
+
   it("does not recompute groups when only the active operation changes", () => {
     const navigation = createNavigation(model)
     const { groups } = navigation.getSnapshot()

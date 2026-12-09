@@ -1,4 +1,5 @@
 import { Info, Navigation, Operation, useNavigation, useSpectile } from "@spectile/react"
+import type { OperationGroup } from "@spectile/headless"
 import type { ReactNode } from "react"
 import { useTheme } from "./context"
 import { useOperationHash } from "./hash"
@@ -14,37 +15,54 @@ const GroupItems = ({ children }: { children: ReactNode }) => (
   </Collapse>
 )
 
+/** The `x-tagGroups` name, above the first group listed in it. */
+const SectionLabel = ({ group }: { group: OperationGroup }) => {
+  const { groups } = useNavigation()
+  const previous = groups[groups.indexOf(group) - 1]
+  if (group.section === previous?.section) return null
+  return group.section === undefined ? (
+    <div role="presentation" className="spectile-nav-section-end" />
+  ) : (
+    <div role="presentation" className="spectile-nav-section">
+      {group.section}
+    </div>
+  )
+}
+
 const OperationTree = ({ onSelect }: { onSelect?: () => void }) => {
   const hash = useOperationHash()
   return (
     <Navigation.Tree className="spectile-nav" aria-label="Operations">
       <Navigation.Groups>
         {(group) => (
-          <Navigation.Group group={group} className="spectile-nav-group">
-            <Navigation.GroupToggle className="spectile-nav-heading">
-              {groupLabel(group)}
-            </Navigation.GroupToggle>
-            <GroupItems>
-              {group.operations.map((operation) => (
-                <Navigation.Item
-                  key={operation.id}
-                  operation={operation}
-                  className="spectile-nav-item"
-                  onClick={() => {
-                    hash.write(operation.id, { push: true })
-                    onSelect?.()
-                  }}
-                >
-                  <Operation.Method className="spectile-method" />
-                  <Navigation.Highlight
-                    text={operation.summary ?? operation.path}
-                    className="spectile-nav-label"
-                    data-mono={operation.summary ? undefined : ""}
-                  />
-                </Navigation.Item>
-              ))}
-            </GroupItems>
-          </Navigation.Group>
+          <>
+            <SectionLabel group={group} />
+            <Navigation.Group group={group} className="spectile-nav-group">
+              <Navigation.GroupToggle className="spectile-nav-heading">
+                {groupLabel(group)}
+              </Navigation.GroupToggle>
+              <GroupItems>
+                {group.operations.map((operation) => (
+                  <Navigation.Item
+                    key={operation.id}
+                    operation={operation}
+                    className="spectile-nav-item"
+                    onClick={() => {
+                      hash.write(operation.id, { push: true })
+                      onSelect?.()
+                    }}
+                  >
+                    <Operation.Method className="spectile-method" />
+                    <Navigation.Highlight
+                      text={operation.summary ?? operation.path}
+                      className="spectile-nav-label"
+                      data-mono={operation.summary ? undefined : ""}
+                    />
+                  </Navigation.Item>
+                ))}
+              </GroupItems>
+            </Navigation.Group>
+          </>
         )}
       </Navigation.Groups>
     </Navigation.Tree>

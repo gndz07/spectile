@@ -3,6 +3,7 @@ import {
   type OperationKind,
   type SpecModel,
   type Tag,
+  type TagGroup,
   findOperation,
 } from "@spectile/core"
 import {
@@ -17,10 +18,16 @@ import { type TreeAction, type TreeRow, treeKeyAction } from "./schema-tree"
 import { foldText, searchTerms } from "./search"
 import { createStore, memoizeLast, select } from "./store"
 
-/** Webhooks form one group without a tag. */
-export type OperationGroup = { kind: OperationKind; tag?: Tag; operations: NormalizedOperation[] }
+/** Webhooks form one group without a tag. `section` is the `x-tagGroups` entry the tag is listed in. */
+export type OperationGroup = {
+  kind: OperationKind
+  tag?: Tag
+  section?: string
+  operations: NormalizedOperation[]
+}
 
-export type NavigationSource = Pick<SpecModel, "operations" | "webhooks" | "tags">
+export type NavigationSource = Pick<SpecModel, "operations" | "webhooks" | "tags"> &
+  Partial<Pick<SpecModel, "tagGroups">>
 
 export type NavigationOptions = { query?: string; activeId?: string }
 
@@ -89,11 +96,29 @@ export const filterOperations = (operations: NormalizedOperation[], query: strin
 const uniqueTags = (tags: Tag[]) =>
   [...new Map([...tags].reverse().map((tag) => [tag.name, tag])).values()].reverse()
 
-export const groupByTag = (tags: Tag[], operations: NormalizedOperation[]): OperationGroup[] =>
+/** Tags in the order of their sections, then the ones no section lists. */
+const sectioned = (tags: Tag[], tagGroups: TagGroup[]): { tag: Tag; section?: string }[] => {
+  const byName = new Map(tags.map((tag) => [tag.name, tag]))
+  const listed = tagGroups.flatMap(({ name, tags: names }) =>
+    names.flatMap((tagName) => {
+      const tag = byName.get(tagName)
+      byName.delete(tagName)
+      return tag ? [{ tag, section: name }] : []
+    }),
+  )
+  return [...listed, ...[...byName.values()].map((tag) => ({ tag }))]
+}
+
+export const groupByTag = (
+  tags: Tag[],
+  operations: NormalizedOperation[],
+  tagGroups: TagGroup[] = [],
+): OperationGroup[] =>
   [
-    ...uniqueTags(tags).map((tag) => ({
+    ...sectioned(uniqueTags(tags), tagGroups).map(({ tag, section }) => ({
       kind: "operation" as const,
       tag,
+      ...(section !== undefined && { section }),
       operations: operations.filter((operation) => operation.tags.includes(tag.name)),
     })),
     {
@@ -107,14 +132,18 @@ export const navigationGroups = (
   tags: Tag[],
   operations: NormalizedOperation[],
   webhooks: NormalizedOperation[],
+  tagGroups?: TagGroup[],
 ): OperationGroup[] => [
-  ...groupByTag(tags, operations),
+  ...groupByTag(tags, operations, tagGroups),
   ...(webhooks.length > 0 ? [{ kind: "webhook" as const, operations: webhooks }] : []),
 ]
 
 /** The first group that lists the operation: where a deep link goes and what a breadcrumb names. */
-export const firstGroupOf = ({ tags, operations, webhooks }: NavigationSource, id: string) =>
-  navigationGroups(tags, operations, webhooks).find((group) =>
+export const firstGroupOf = (
+  { tags, operations, webhooks, tagGroups }: NavigationSource,
+  id: string,
+) =>
+  navigationGroups(tags, operations, webhooks, tagGroups).find((group) =>
     group.operations.some((operation) => operation.id === id),
   )
 
@@ -178,7 +207,7 @@ export const createNavigation = (
     const operations = filterOperations(source.operations, query)
     const webhooks = filterOperations(source.webhooks, query)
     return {
-      groups: navigationGroups(source.tags, operations, webhooks),
+      groups: navigationGroups(source.tags, operations, webhooks, source.tagGroups),
       resultCount: operations.length + webhooks.length,
     }
   })

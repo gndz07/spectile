@@ -58,6 +58,7 @@ Builds the `SpecModel`:
   operations,      // NormalizedOperation[]
   webhooks,        // NormalizedOperation[], with kind: "webhook"
   tags,            // [{ name, displayName?, description?, externalDocs? }]
+  tagGroups,       // [{ name, tags }], from x-tagGroups
   securitySchemes, // apiKey, http, oauth2, openIdConnect, mutualTLS
   servers,         // [{ url, description?, variables }]
   warnings,        // problems found while normalizing

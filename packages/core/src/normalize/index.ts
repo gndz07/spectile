@@ -1,5 +1,5 @@
-import { asArray, asString, isObject } from "../json/read"
-import type { Info, NormalizedOperation, OpenAPIDocument, SpecModel, Tag } from "../model"
+import { asArray, asString, asStrings, isObject } from "../json/read"
+import type { Info, NormalizedOperation, OpenAPIDocument, SpecModel, Tag, TagGroup } from "../model"
 import type { Context } from "./context"
 import { externalDocsOf } from "./external-docs"
 import { normalizeOperations } from "./operations"
@@ -33,6 +33,14 @@ const tagList = (document: OpenAPIDocument, operations: NormalizedOperation[]): 
   return [...declared, ...undeclared]
 }
 
+const tagGroups = (document: OpenAPIDocument): TagGroup[] =>
+  asArray(document["x-tagGroups"])
+    .filter(isObject)
+    .flatMap((group) => {
+      const name = asString(group.name)
+      return name === undefined ? [] : [{ name, tags: asStrings(group.tags) }]
+    })
+
 export const normalize = (document: OpenAPIDocument): SpecModel => {
   const context: Context = { document, issues: [] }
   const { operations, webhooks } = normalizeOperations(context)
@@ -43,6 +51,7 @@ export const normalize = (document: OpenAPIDocument): SpecModel => {
     operations,
     webhooks,
     tags: tagList(document, operations),
+    tagGroups: tagGroups(document),
     securitySchemes: securitySchemes(context),
     servers: serverList(document.servers) ?? defaultServers(),
     warnings: context.issues,

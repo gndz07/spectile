@@ -561,6 +561,20 @@
   font-weight: var(--spectile-font-weight-strong);
 }
 
+.spectile-nav-section {
+  padding: var(--spectile-space-4) var(--spectile-space-3) var(--spectile-space-2);
+  color: var(--spectile-color-text-secondary);
+  font-size: var(--spectile-font-size-xs);
+  font-weight: var(--spectile-font-weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spectile-nav-section-end {
+  margin: var(--spectile-space-3) 0;
+  border-top: var(--spectile-border-width) solid var(--spectile-color-border);
+}
+
 .spectile-nav-heading {
   padding: var(--spectile-space-2) var(--spectile-space-3);
   cursor: pointer;

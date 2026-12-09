@@ -97,6 +97,17 @@ describe("toPython", () => {
   })
 })
 
+describe("x-tagGroups", () => {
+  it("are read as sections of tag names", () => {
+    const model = normalize({
+      openapi: "3.1.0",
+      info: { title: "t", version: "1" },
+      "x-tagGroups": [{ name: "People", tags: ["users", 3] }, { tags: ["x"] }],
+    })
+    expect(model.tagGroups).toEqual([{ name: "People", tags: ["users"] }])
+  })
+})
+
 describe("x-codeSamples", () => {
   it("are read from either spelling", () => {
     const sample = { lang: "Go", label: "Go SDK", source: "client.Pets()" }

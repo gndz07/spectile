@@ -192,6 +192,9 @@ export type Tag = {
   externalDocs?: ExternalDocs
 }
 
+/** From `x-tagGroups`: tags listed together under one heading. */
+export type TagGroup = { name: string; tags: string[] }
+
 export type ApiKeyLocation = "query" | "header" | "cookie"
 
 export type OAuthFlowType = "implicit" | "password" | "clientCredentials" | "authorizationCode"
@@ -221,6 +224,7 @@ export type SpecModel = {
   operations: NormalizedOperation[]
   webhooks: NormalizedOperation[]
   tags: Tag[]
+  tagGroups: TagGroup[]
   securitySchemes: SecurityScheme[]
   servers: Server[]
   warnings: Issue[]
