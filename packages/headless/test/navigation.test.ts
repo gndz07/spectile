@@ -171,6 +171,16 @@ describe("createNavigation", () => {
     ])
   })
 
+  it("searches descriptions and parameter names", () => {
+    const navigation = createNavigation(model)
+    navigation.setQuery("returns one")
+    expect(navigation.getSnapshot().resultCount).toBe(1)
+    navigation.setQuery("fields")
+    expect(
+      navigation.getSnapshot().active ?? navigation.getSnapshot().rows.at(-1)?.operation?.id,
+    ).toBe("getPet")
+  })
+
   it("leaves groups as they were when one is toggled during a search", () => {
     const navigation = createNavigation(model)
     navigation.setQuery("list")
@@ -215,6 +225,7 @@ describe("search helpers", () => {
     ])
     expect(matchRanges("List users", " ")).toEqual([])
     expect(matchRanges("İstanbul pets", "pets")).toEqual([{ start: 9, end: 13 }])
+    expect(matchRanges("Café menu", "cafe")).toEqual([{ start: 0, end: 4 }])
   })
 
   it("treats / outside text fields as the search shortcut", () => {

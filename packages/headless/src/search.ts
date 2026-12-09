@@ -1,7 +1,5 @@
 export type TextRange = { start: number; end: number }
 
-export const searchTerms = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
-
 const occurrences = (text: string, term: string): TextRange[] => {
   const ranges: TextRange[] = []
   for (let start = text.indexOf(term); start !== -1; start = text.indexOf(term, start + 1)) {
@@ -10,21 +8,24 @@ const occurrences = (text: string, term: string): TextRange[] => {
   return ranges
 }
 
-/** Characters whose lowercase is longer, like `İ`, stay as they are so offsets still fit the text. */
-const sameLengthLowerCase = (text: string) => {
-  const lower = text.toLowerCase()
-  if (lower.length === text.length) return lower
-  return [...text]
-    .map((character) => {
-      const small = character.toLowerCase()
-      return small.length === character.length ? small : character
-    })
-    .join("")
+const MARKS = /\p{M}/gu
+
+const foldCharacter = (character: string) => {
+  const folded = character.toLowerCase().normalize("NFD").replace(MARKS, "")
+  return folded.length === character.length ? folded : character
 }
+
+/**
+ * Lowercase and without accents, so `cafe` finds `Café`. Each character keeps its length (one
+ * that wouldn't, like `İ`, stays as it is), so offsets into the result fit the original text.
+ */
+export const foldText = (text: string) => [...text].map(foldCharacter).join("")
+
+export const searchTerms = (query: string) => foldText(query).split(/\s+/).filter(Boolean)
 
 /** Where the query's terms appear in the text, case-insensitively, sorted with overlaps joined. */
 export const matchRanges = (text: string, query: string): TextRange[] => {
-  const lower = sameLengthLowerCase(text)
+  const lower = foldText(text)
   const sorted = searchTerms(query)
     .flatMap((term) => occurrences(lower, term))
     .sort((a, b) => a.start - b.start)

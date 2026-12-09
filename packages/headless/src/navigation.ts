@@ -14,7 +14,7 @@ import {
   fromNestedControl,
 } from "./events"
 import { type TreeAction, type TreeRow, treeKeyAction } from "./schema-tree"
-import { searchTerms } from "./search"
+import { foldText, searchTerms } from "./search"
 import { createStore, memoizeLast, select } from "./store"
 
 /** Webhooks form one group without a tag. */
@@ -55,17 +55,32 @@ type NavigationState = {
   focusedId?: string
 }
 
-const searchText = ({ kind, method, path, operationId, summary, tags }: NormalizedOperation) =>
-  [kind === "webhook" && kind, method, path, operationId, summary, ...tags]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
+const searchText = (operation: NormalizedOperation) => {
+  const { kind, method, path, operationId, summary, description, tags, parameters } = operation
+  const names = parameters.map(({ name }) => name)
+  return foldText(
+    [kind === "webhook" && kind, method, path, operationId, summary, ...tags, ...names, description]
+      .filter(Boolean)
+      .join(" "),
+  )
+}
 
+const searchTexts = new WeakMap<NormalizedOperation, string>()
+
+const cachedSearchText = (operation: NormalizedOperation) => {
+  const cached = searchTexts.get(operation)
+  if (cached !== undefined) return cached
+  const text = searchText(operation)
+  searchTexts.set(operation, text)
+  return text
+}
+
+/** Matches every term against the method, path, id, summary, tags, parameter names and description. */
 export const filterOperations = (operations: NormalizedOperation[], query: string) => {
   const terms = searchTerms(query)
   if (terms.length === 0) return operations
   return operations.filter((operation) => {
-    const text = searchText(operation)
+    const text = cachedSearchText(operation)
     return terms.every((term) => text.includes(term))
   })
 }
