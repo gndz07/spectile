@@ -26,7 +26,7 @@ export { selectedServerUrl, serverListKey } from "./servers"
 export type OperationTryIt = ReturnType<typeof createSession>
 
 export const createTryIt = (model: SpecModel, options: TryItOptions = {}) => {
-  const { storage, storageKey = defaultStorageKey(model) } = options
+  const { storage, storageKey = defaultStorageKey(model, options.baseUrl) } = options
   const store = createStore<TryItState>({
     ...EMPTY_STATE,
     credentials: storage ? readCredentials(storage, storageKey) : {},

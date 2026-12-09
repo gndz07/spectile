@@ -15,10 +15,7 @@ import { model } from "./fixture"
 const groupIds = (navigation: Navigation) =>
   navigation
     .getSnapshot()
-    .groups.map(({ kind, tag, operations }) => [
-      tag?.name ?? kind,
-      operations.map(({ id }) => id),
-    ])
+    .groups.map(({ kind, tag, operations }) => [tag?.name ?? kind, operations.map(({ id }) => id)])
 
 const operation = (id: string) => {
   const found = findOperation(model, id)
@@ -174,6 +171,21 @@ describe("createNavigation", () => {
     ])
   })
 
+  it("leaves groups as they were when one is toggled during a search", () => {
+    const navigation = createNavigation(model)
+    navigation.setQuery("list")
+    navigation.toggle("tag:users")
+    navigation.setQuery("")
+    expect(navigation.getSnapshot().rows.find(({ id }) => id === "tag:users")?.expanded).toBe(true)
+  })
+
+  it("lists a tag declared twice once", () => {
+    const tags = [...model.tags, { name: "users" }]
+    const { rows } = createNavigation({ ...model, tags }).getSnapshot()
+    const ids = rows.map(({ id }) => id)
+    expect(ids).toEqual([...new Set(ids)])
+  })
+
   it("does not recompute groups when only the active operation changes", () => {
     const navigation = createNavigation(model)
     const { groups } = navigation.getSnapshot()
@@ -202,6 +214,7 @@ describe("search helpers", () => {
       { start: 5, end: 10 },
     ])
     expect(matchRanges("List users", " ")).toEqual([])
+    expect(matchRanges("İstanbul pets", "pets")).toEqual([{ start: 9, end: 13 }])
   })
 
   it("treats / outside text fields as the search shortcut", () => {

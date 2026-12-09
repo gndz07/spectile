@@ -5,9 +5,30 @@ export type Controller = { signal?: unknown; abort: () => void }
 
 const errorMessage = (error: unknown) => {
   if (error instanceof TypeError) {
-    return `${error.message}. The server may be unreachable, or may not allow requests from this page (CORS).`
+    return `${error.message.replace(/\.$/, "")}. The server may be unreachable, or may not allow requests from this page (CORS).`
   }
   return error instanceof Error ? error.message : String(error)
+}
+
+const BODILESS = ["GET", "HEAD"]
+
+const isValidUrl = (url: string) => {
+  const { URL } = globalThis as { URL?: new (url: string, base: string) => unknown }
+  if (!URL) return true
+  try {
+    // Relative URLs are fine: the browser resolves them against the page.
+    new URL(url, "http://localhost")
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** What `fetch` would refuse with a `TypeError`, which would otherwise read as a network failure. */
+const requestProblem = ({ url, headers }: HttpRequest) => {
+  if (!isValidUrl(url)) return `${url} is not a valid URL`
+  const name = Object.keys(headers).find((key) => /[^\t\x20-\x7e\x80-\xff]/.test(headers[key]!))
+  return name && `The ${name} header has characters that can't be sent in a header`
 }
 
 const readHeaders = (response: ResponseLike) => {
@@ -47,9 +68,16 @@ export const fetchResult = async (
   { url, method, headers, body }: HttpRequest,
   signal?: unknown,
 ): Promise<TryItResult> => {
+  const problem = requestProblem({ url, method, headers })
+  if (problem) return { status: "error", error: problem }
   const started = Date.now()
   try {
-    const response = await fetchRequest(url, { method, headers, body: fetchBody(body), signal })
+    const response = await fetchRequest(url, {
+      method,
+      headers,
+      body: BODILESS.includes(method) ? undefined : fetchBody(body),
+      signal,
+    })
     const received = readHeaders(response)
     const content = await readBody(response, received["content-type"])
     const { status, statusText } = response

@@ -70,9 +70,13 @@ export const filterOperations = (operations: NormalizedOperation[], query: strin
   })
 }
 
+/** A tag declared twice is one group, described by its first declaration. */
+const uniqueTags = (tags: Tag[]) =>
+  [...new Map([...tags].reverse().map((tag) => [tag.name, tag])).values()].reverse()
+
 export const groupByTag = (tags: Tag[], operations: NormalizedOperation[]): OperationGroup[] =>
   [
-    ...tags.map((tag) => ({
+    ...uniqueTags(tags).map((tag) => ({
       kind: "operation" as const,
       tag,
       operations: operations.filter((operation) => operation.tags.includes(tag.name)),
@@ -116,19 +120,17 @@ export const navigationRows = (
   groups.flatMap((group, groupIndex) => {
     const id = groupKey(group)
     const expanded = searching || !collapsed.has(id)
-    const items = group.operations.map(
-      (operation, index): NavigationRow => ({
-        id: itemKey(group, operation),
-        parentId: id,
-        expandable: false,
-        expanded: false,
-        group,
-        operation,
-        level: 2,
-        setSize: group.operations.length,
-        position: index + 1,
-      }),
-    )
+    const items = group.operations.map((operation, index): NavigationRow => ({
+      id: itemKey(group, operation),
+      parentId: id,
+      expandable: false,
+      expanded: false,
+      group,
+      operation,
+      level: 2,
+      setSize: group.operations.length,
+      position: index + 1,
+    }))
     const groupRow: NavigationRow = {
       id,
       expandable: true,
@@ -169,10 +171,14 @@ export const createNavigation = (
     (groups: OperationGroup[], collapsed: ReadonlySet<string>, query: string) =>
       navigationRows(groups, collapsed, searchTerms(query).length > 0),
   )
+  const rowsById = memoizeLast(
+    (rows: NavigationRow[]) => new Map(rows.map((row) => [row.id, row] as const)),
+  )
+  const rowOf = (id: string) => rowsById(view.getSnapshot().rows).get(id)
   const view = select(store, ({ collapsed, ...state }): NavigationSnapshot => {
     const results = resultsFor(state.query)
     const rows = rowsFor(results.groups, collapsed, state.query)
-    const shown = (id?: string) => rows.find((row) => row.id === id)?.id
+    const shown = (id?: string) => (id !== undefined && rowsById(rows).has(id) ? id : undefined)
     const activeRow = rows.find((row) => row.operation?.id === state.activeId)?.id
     return {
       ...state,
@@ -187,9 +193,10 @@ export const createNavigation = (
   const setActive = (activeId: string | undefined) => store.setState({ activeId })
   const focus = (id: string) => store.setState({ focusedId: id })
 
+  /** Does nothing while searching, when every group shows its matches anyway. */
   const setExpanded = (id: string, open: boolean) =>
     store.setState((state) => {
-      if (state.collapsed.has(id) !== open) return state
+      if (searchTerms(state.query).length > 0 || state.collapsed.has(id) !== open) return state
       const collapsed = new Set(state.collapsed)
       if (open) collapsed.delete(id)
       else collapsed.add(id)
@@ -210,8 +217,8 @@ export const createNavigation = (
 
   /** A row hidden in a closed group has no level or position until it shows again. */
   const getRowProps = (id: string) => {
-    const { rows, tabStopId } = view.getSnapshot()
-    const row = rows.find((candidate) => candidate.id === id)
+    const { tabStopId } = view.getSnapshot()
+    const row = rowOf(id)
     return {
       role: "treeitem" as const,
       "aria-level": row?.level,
@@ -240,7 +247,7 @@ export const createNavigation = (
   /** For the element holding a group's heading and its operations. */
   const getGroupProps = (group: OperationGroup) => {
     const id = groupKey(group)
-    const expanded = view.getSnapshot().rows.find((row) => row.id === id)?.expanded ?? false
+    const expanded = rowOf(id)?.expanded ?? false
     return {
       ...getRowProps(id),
       "aria-expanded": expanded,

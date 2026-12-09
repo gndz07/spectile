@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import {
-  type JsonLine,
-  createJsonFolds,
-  jsonLines,
-  nestedFolds,
-  visibleJsonLines,
-} from "../src"
+import { type JsonLine, createJsonFolds, jsonLines, nestedFolds, visibleJsonLines } from "../src"
 
 const text = (lines: readonly JsonLine[]) =>
   lines.map(({ depth, tokens }) => "  ".repeat(depth) + tokens.map((token) => token.text).join(""))
@@ -92,5 +86,12 @@ describe("createJsonFolds", () => {
     expect([...folds.getSnapshot().folded].sort()).toEqual(["/pets", "/tags"])
     folds.setDefaults(["/pets", "/owner"])
     expect(listener).toHaveBeenCalledTimes(3)
+  })
+
+  it("leaves a path the reader unfolded open when it stops being a default", () => {
+    const folds = createJsonFolds(["/owner"])
+    folds.toggle("/owner")
+    folds.setDefaults([])
+    expect([...folds.getSnapshot().folded]).toEqual([])
   })
 })

@@ -10,9 +10,21 @@ const occurrences = (text: string, term: string): TextRange[] => {
   return ranges
 }
 
+/** Characters whose lowercase is longer, like `İ`, stay as they are so offsets still fit the text. */
+const sameLengthLowerCase = (text: string) => {
+  const lower = text.toLowerCase()
+  if (lower.length === text.length) return lower
+  return [...text]
+    .map((character) => {
+      const small = character.toLowerCase()
+      return small.length === character.length ? small : character
+    })
+    .join("")
+}
+
 /** Where the query's terms appear in the text, case-insensitively, sorted with overlaps joined. */
 export const matchRanges = (text: string, query: string): TextRange[] => {
-  const lower = text.toLowerCase()
+  const lower = sameLengthLowerCase(text)
   const sorted = searchTerms(query)
     .flatMap((term) => occurrences(lower, term))
     .sort((a, b) => a.start - b.start)

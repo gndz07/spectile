@@ -129,18 +129,23 @@ export const buildRows = (shape: TreeShape, expanded: ReadonlySet<string>): Sche
     return row.expanded ? [row, ...descend()] : [row]
   })
 
+/** Schemas that share references can hold far more rows than a page can show; deeper ones open by hand. */
+const MAX_EXPANDED = 500
+
 /**
  * A root row counts as depth -1, so the depth means the same with or without one. An array's item
  * row opens along with the array. Recursive rows stay closed.
  */
 export const expandedToDepth = (shape: TreeShape, maxDepth: number) => {
   const offset = hasRootRow(shape.root) ? 1 : 0
+  let remaining = MAX_EXPANDED
   return new Set(
-    walk<string>(shape, (entry, descend) =>
-      entry.level >= maxDepth + offset || entry.recursiveTarget || !entry.hasChildren
-        ? []
-        : [entry.id, ...descend()],
-    ),
+    walk<string>(shape, (entry, descend) => {
+      const stops = entry.level >= maxDepth + offset || entry.recursiveTarget || !entry.hasChildren
+      if (stops || remaining <= 0) return []
+      remaining -= 1
+      return [entry.id, ...descend()]
+    }),
   )
 }
 

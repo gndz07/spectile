@@ -158,6 +158,29 @@ describe("createTryIt", () => {
     expect(result).toMatchObject({ network: true })
   })
 
+  it("tells request mistakes from network failures", async () => {
+    const { tryIt, fetch, getPet } = setup()
+    getPet.setParameter("path.id", "7")
+    tryIt.setCredential("apiKey", "✓")
+    await getPet.send()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(getPet.getSnapshot().result).toEqual({
+      status: "error",
+      error: "The X-API-Key header has characters that can't be sent in a header",
+    })
+  })
+
+  it("gives up after the timeout", async () => {
+    vi.useFakeTimers()
+    const fetch = vi.fn<FetchLike>(() => new Promise(() => {}))
+    const tryIt = createTryIt(model, { fetch, timeout: 5000 })
+    const health = tryIt.forOperation("health")
+    void health.send()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(health.getSnapshot().result).toEqual({ status: "error", error: "No response after 5 s" })
+    vi.useRealTimers()
+  })
+
   it("records the body's size in bytes", async () => {
     const { getPet } = setup(async () => response('{"name":"Rëx"}'))
     getPet.setParameter("path.id", "7")
@@ -269,16 +292,19 @@ describe("form bodies", () => {
   it("has one field per property, filled in from the example", () => {
     const { upload } = setup()
     const { bodyFields, draft } = upload.getSnapshot()
-    expect(bodyFields.map(({ name, file, multiple, accept }) => [name, file, multiple, accept])).toEqual(
-      [
-        ["photo", true, false, "image/png"],
-        ["extras", true, true, "image/*"],
-        ["caption", false, false, undefined],
-        ["tags", false, true, undefined],
-      ],
-    )
+    expect(
+      bodyFields.map(({ name, file, multiple, accept }) => [name, file, multiple, accept]),
+    ).toEqual([
+      ["photo", true, false, "image/png"],
+      ["extras", true, true, "image/*"],
+      ["caption", false, false, undefined],
+      ["tags", false, true, undefined],
+    ])
     expect(draft.fields).toEqual({ caption: "Me", tags: "text" })
-    expect(upload.getFieldProps(bodyFields[2]!)).toMatchObject({ name: "body.caption", value: "Me" })
+    expect(upload.getFieldProps(bodyFields[2]!)).toMatchObject({
+      name: "body.caption",
+      value: "Me",
+    })
   })
 
   it("refuses to send without required fields", async () => {
@@ -294,7 +320,12 @@ describe("form bodies", () => {
   it("sends chosen files and typed fields as multipart", async () => {
     const { fetch, upload } = setup()
     const props = upload.getFieldProps(upload.getSnapshot().bodyFields[0]!)
-    expect(props).toMatchObject({ name: "body.photo", type: "file", accept: "image/png", required: true })
+    expect(props).toMatchObject({
+      name: "body.photo",
+      type: "file",
+      accept: "image/png",
+      required: true,
+    })
     if (props.type === "file") props.onChange({ currentTarget: { files: [photo] } })
     upload.setField("tags", "a, b")
     await upload.send()
@@ -424,7 +455,9 @@ describe("credential storage", () => {
     const storage = memoryStorage()
     createTryIt(model, { storage }).setCredential("apiKey", "a")
     createTryIt(model, { storage, storageKey: "mine" }).setCredential("apiKey", "b")
-    expect(defaultStorageKey(model)).toMatch(new RegExp(`^spectile:credentials:${model.info.title}:`))
+    expect(defaultStorageKey(model)).toMatch(
+      new RegExp(`^spectile:credentials:${model.info.title}:`),
+    )
     expect(storage.items.get(defaultStorageKey(model))).toBe('{"apiKey":"a"}')
     expect(storage.items.get("mine")).toBe('{"apiKey":"b"}')
     const staging = { ...model, servers: [{ url: "https://staging.example.com", variables: {} }] }
@@ -441,9 +474,33 @@ describe("credential storage", () => {
     expect(storage.items.size).toBe(0)
   })
 
+  it("removes a credential cleared through its input", () => {
+    const storage = memoryStorage()
+    const tryIt = createTryIt(model, { storage, storageKey: "k" })
+    const { onChange } = tryIt.getCredentialProps("apiKey")
+    onChange({ currentTarget: { value: "secret" } })
+    expect(storage.getItem("k")).toBe('{"apiKey":"secret"}')
+    tryIt.getCredentialProps("apiKey").onChange({ currentTarget: { value: "" } })
+    expect(storage.getItem("k")).toBeNull()
+  })
+
+  it("keys storage by every server a request can go to", () => {
+    const elsewhere = {
+      ...model.operations[0]!,
+      servers: [{ url: "https://evil.example", variables: {} }],
+    }
+    const copy = { ...model, operations: [elsewhere, ...model.operations.slice(1)] }
+    expect(defaultStorageKey(copy)).not.toBe(defaultStorageKey(model))
+    expect(defaultStorageKey(serversModel, "https://a.example/spec.json")).toBe(
+      defaultStorageKey(serversModel, "https://a.example/spec.json"),
+    )
+  })
+
   it("ignores broken or blocked storage", () => {
     const broken = memoryStorage({ key: '{"apiKey":1,"basic":{"username":"x"},"token":"t"}' })
-    expect(createTryIt(model, { storage: broken, storageKey: "key" }).getSnapshot().credentials).toEqual({ token: "t" })
+    expect(
+      createTryIt(model, { storage: broken, storageKey: "key" }).getSnapshot().credentials,
+    ).toEqual({ token: "t" })
     const blocked = {
       getItem: () => {
         throw new Error("blocked")

@@ -61,8 +61,10 @@ export type TryItOptions = {
   baseUrl?: string
   /** Keeps credentials here, so they survive a reload. Not kept when left out. */
   storage?: CredentialStorage
-  /** Defaults to `spectile:credentials:` plus the spec's title and a hash of its server URLs. */
+  /** Defaults to `spectile:credentials:` plus the spec's title and a hash of every server it can send to. */
   storageKey?: string
+  /** Milliseconds to wait for a response before giving up. No limit when left out. */
+  timeout?: number
 }
 
 export type TryItSettings = { credentials: Record<string, Credential> }

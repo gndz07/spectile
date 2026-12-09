@@ -134,21 +134,27 @@ export const operationProps = ({
 const pairOf = (credential: Credential | undefined) =>
   typeof credential === "object" ? credential : { username: "", password: "" }
 
+const isBlank = (credential: Credential) =>
+  typeof credential === "string"
+    ? credential === ""
+    : credential.username === "" && credential.password === ""
+
 /** Without `field`, the credential is a token or key. With it, one half of a username and password. */
 export const credentialProps =
   (
     getCredentials: () => Record<string, Credential>,
-    setCredential: (name: string, credential: Credential) => void,
+    setCredential: (name: string, credential: Credential | undefined) => void,
   ) =>
   (name: string, field?: "username" | "password") => {
     const current = getCredentials()[name]
     return {
       name: field ? `${name}.${field}` : name,
       value: field ? pairOf(current)[field] : typeof current === "string" ? current : "",
-      onChange: (event: InputEventLike) =>
-        setCredential(
-          name,
-          field ? patched(pairOf(getCredentials()[name]), { [field]: valueOf(event) }) : valueOf(event),
-        ),
+      onChange: (event: InputEventLike) => {
+        const next = field
+          ? patched(pairOf(getCredentials()[name]), { [field]: valueOf(event) })
+          : valueOf(event)
+        setCredential(name, isBlank(next) ? undefined : next)
+      },
     }
   }

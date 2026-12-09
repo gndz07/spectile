@@ -13,8 +13,7 @@ export type JsonLine = { depth: number; tokens: JsonToken[]; fold?: JsonFold }
 
 export type VisibleJsonLine = JsonLine & { folded: boolean }
 
-const LEXEME =
-  /\s+|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}[\]:,]/y
+const LEXEME = /\s+|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}[\]:,]/y
 
 const lex = (text: string) => {
   const lexemes: string[] = []
@@ -134,7 +133,9 @@ export const visibleJsonLines = (
 }
 
 const holdsContainers = (lines: readonly JsonLine[], index: number, fold: JsonFold) =>
-  lines.slice(index + 1, fold.end).some((line) => line.fold && line.depth === lines[index]!.depth + 1)
+  lines
+    .slice(index + 1, fold.end)
+    .some((line) => line.fold && line.depth === lines[index]!.depth + 1)
 
 /**
  * The paths to start folded so the shape reads at a glance: objects opening at `depth` or deeper,
@@ -180,7 +181,12 @@ export const createJsonFolds = (initial: Iterable<string> = []) => {
   const setDefaults = (paths: Iterable<string>) =>
     store.setState((state) => {
       const defaults = new Set(paths)
-      return sameMembers(defaults, state.defaults) ? state : { ...state, defaults }
+      if (sameMembers(defaults, state.defaults)) return state
+      // A toggle is a flip of the default, so one whose default changed would undo the reader's choice.
+      const kept = [...state.toggled].filter(
+        (path) => state.defaults.has(path) === defaults.has(path),
+      )
+      return { defaults, toggled: new Set(kept) }
     })
 
   const getToggleProps = (path: string) => {

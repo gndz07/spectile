@@ -21,6 +21,7 @@ import {
   withMediaType,
   withParameter,
 } from "./draft"
+import { formatDuration } from "./format"
 import { operationProps } from "./props"
 import {
   FIRST_SERVER,
@@ -175,6 +176,10 @@ export const createSession = (
       ...missingMessage("fields", missingFields),
       ...(missingBody && missingFields.length === 0 ? ["Missing required body"] : []),
     ]
+    const unfilled = request.placeholders ?? []
+    if (problems.length === 0 && unfilled.length > 0) {
+      problems.push(`The spec declares no parameter for ${unfilled.join(", ")}`)
+    }
     if (problems.length > 0) return setResult({ status: "error", error: problems.join(". ") })
     const fetchRequest = options.fetch ?? globalFetch()
     if (!fetchRequest) return setResult({ status: "error", error: "fetch is not available" })
@@ -182,7 +187,16 @@ export const createSession = (
     const controller = createController()
     controllers.set(id, controller)
     setResult(PENDING)
+    const { timeout } = options
+    const timer =
+      timeout === undefined
+        ? undefined
+        : setTimeout(() => {
+            if (!abort()) return
+            setResult({ status: "error", error: `No response after ${formatDuration(timeout)}` })
+          }, timeout)
     const result = await fetchResult(fetchRequest, request, controller.signal)
+    clearTimeout(timer)
     if (controllers.get(id) !== controller) return
     controllers.delete(id)
     setResult(result)

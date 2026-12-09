@@ -1,5 +1,4 @@
-import type { Credential, SpecModel } from "@spectile/core"
-import { serverListKey } from "./servers"
+import { type Credential, type Server, type SpecModel, absoluteUrl } from "@spectile/core"
 import type { CredentialStorage } from "./types"
 
 const isCredential = (value: unknown): value is Credential =>
@@ -45,6 +44,19 @@ const hashOf = (text: string) =>
     .reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0, 0)
     .toString(36)
 
-/** The title alone would be shared by two versions or environments of one API; their servers tell them apart. */
-export const defaultStorageKey = ({ info, servers }: SpecModel) =>
-  `spectile:credentials:${info.title}:${hashOf(serverListKey(servers))}`
+const serverText = ({ url, variables }: Server, baseUrl?: string) =>
+  JSON.stringify([
+    absoluteUrl(url, baseUrl),
+    Object.entries(variables).map(([name, variable]) => [name, variable.default, variable.enum]),
+  ])
+
+/**
+ * The title, plus a hash of every server a request can go to: the spec's, each operation's, and
+ * their variables. Another spec only reads these credentials when it would send them to the same
+ * places.
+ */
+export const defaultStorageKey = ({ info, servers, operations }: SpecModel, baseUrl?: string) => {
+  const all = [...servers, ...operations.flatMap((operation) => operation.servers)]
+  const texts = [...new Set(all.map((server) => serverText(server, baseUrl)))].sort()
+  return `spectile:credentials:${info.title}:${hashOf(texts.join("\n"))}`
+}

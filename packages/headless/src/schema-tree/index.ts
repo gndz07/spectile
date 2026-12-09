@@ -104,7 +104,9 @@ export const createSchemaTree = (
       rows,
       focusedId,
       tabStopId: focusVisible ? focusedId : rows[0]?.id,
-      allExpanded: !rows.some((row) => row.expandable && !row.expanded && !row.recursive),
+      allExpanded:
+        rows.some((row) => row.expandable) &&
+        !rows.some((row) => row.expandable && !row.expanded && !row.recursive),
       hiddenNames,
     }
   })
@@ -129,8 +131,12 @@ export const createSchemaTree = (
 
   const collapseAll = () => update((state) => ({ ...state, expanded: collapsed }))
 
-  const selectVariant = (id: string, index: number) =>
+  const selectVariant = (id: string, index: number) => {
+    const variants = view.getSnapshot().rows.find((row) => row.id === id)?.variants
+    if (!variants || !Number.isInteger(index) || index < 0 || index >= variants.labels.length)
+      return
     update((state) => withVariant(state, id, index))
+  }
 
   const actions: Record<TreeAction["type"], (id: string) => void> = {
     focus,
