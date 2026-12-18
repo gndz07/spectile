@@ -35,6 +35,7 @@ const LinkTarget = ({ link }: { link: Link }) => {
   const { deepLinks } = useTheme()
   const target = findOperation(model, link.operationId)
   const label = target?.summary ?? link.operationId ?? link.operationRef
+  if (label === undefined) return null
   return target && deepLinks ? (
     <a href={operationHash(target.id)} className="spectile-link">
       {label}

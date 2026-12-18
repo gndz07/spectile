@@ -49,6 +49,33 @@ describe("toFetch", () => {
     )
   })
 
+  it("keeps the commas when a value holds a URL", () => {
+    expect(
+      toFetch({
+        method: "POST",
+        url: "/hooks",
+        headers: { Origin: "https://example.com" },
+        body: "https://example.com/done",
+      }),
+    ).toBe(
+      [
+        'const response = await fetch("/hooks", {',
+        '  method: "POST",',
+        "  headers: {",
+        '    "Origin": "https://example.com"',
+        "  },",
+        '  body: "https://example.com/done",',
+        "})",
+      ].join("\n"),
+    )
+  })
+
+  it("names a file sent as the whole body in a comment", () => {
+    expect(
+      toFetch({ method: "PUT", url: "/avatar", headers: {}, body: [file] }).split("\n")[2],
+    ).toBe("  body: file, // me.png")
+  })
+
   it("builds form data and leaves the content type to the browser", () => {
     expect(toFetch(upload)).toBe(
       [

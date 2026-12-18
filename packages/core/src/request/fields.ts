@@ -17,11 +17,10 @@ export type BodyField = {
   accept?: string
 }
 
+/** A `contentEncoding` such as base64 means the value is sent as text, so it is typed, not picked. */
 const isBinary = (node: SchemaNode) =>
-  node.format === "binary" ||
-  node.format === "base64" ||
-  node.contentMediaType !== undefined ||
-  node.contentEncoding !== undefined
+  node.contentEncoding === undefined &&
+  (node.format === "binary" || node.contentMediaType !== undefined)
 
 const isTextType = (contentType: string) =>
   /^text\/|[/+](json|xml)\b|x-www-form-urlencoded/i.test(contentType)

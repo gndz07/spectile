@@ -423,7 +423,7 @@ const ResponseResult = () => {
         {tab === "body" ? (
           response.body ? (
             <ResponseText body={response.body} />
-          ) : response.blob ? (
+          ) : response.blob?.size ? (
             <BinaryBody blob={response.blob} />
           ) : (
             <p className="spectile-muted">No content</p>

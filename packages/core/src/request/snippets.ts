@@ -37,13 +37,15 @@ const fetchPart = ({ name, value, contentType }: FormPart) => {
     : `form.append(${string(name)}, ${string(value)})`
 }
 
-const fetchBody = (request: HttpRequest) => {
-  if (request.form) return "form"
+type FetchOption = { text: string; comment?: string }
+
+const fetchBody = (request: HttpRequest): FetchOption | undefined => {
+  if (request.form) return { text: "form" }
   const json = jsonBody(request)
-  if (json) return `JSON.stringify(${indented(JSON.stringify(json.value, null, 2), 2)})`
-  if (typeof request.body === "string") return string(request.body)
+  if (json) return { text: `JSON.stringify(${indented(JSON.stringify(json.value, null, 2), 2)})` }
+  if (typeof request.body === "string") return { text: string(request.body) }
   const file = fileOf(request.body)
-  return file && `file, // ${file.name}`
+  return file && { text: "file", comment: file.name }
 }
 
 /** JavaScript for `fetch`. Chosen files appear as a `file` variable, named in a comment. */
@@ -52,12 +54,12 @@ export const toFetch = (request: HttpRequest) => {
   const headers = without(request.headers, form !== undefined)
   const body = fetchBody(request)
   const options = [
-    ...(method === "GET" ? [] : [`method: ${string(method)}`]),
+    ...(method === "GET" ? [] : [{ text: `method: ${string(method)}` }]),
     ...(Object.keys(headers).length > 0
-      ? [`headers: ${indented(JSON.stringify(headers, null, 2), 2)}`]
+      ? [{ text: `headers: ${indented(JSON.stringify(headers, null, 2), 2)}` }]
       : []),
-    ...(body ? [`body: ${body}`] : []),
-  ].map((option) => (option.includes("//") ? option : `${option},`))
+    ...(body ? [{ ...body, text: `body: ${body.text}` }] : []),
+  ].map(({ text, comment }: FetchOption) => `${text},${comment ? ` // ${comment}` : ""}`)
   const call =
     options.length > 0
       ? `const response = await fetch(${string(url)}, {\n  ${options.join("\n  ")}\n})`

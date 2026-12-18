@@ -47,6 +47,7 @@ const model = normalize({
           photo: { type: "string", format: "binary" },
           photos: { type: "array", items: { type: "string", contentMediaType: "image/*" } },
           raw: {},
+          encoded: { type: "string", contentMediaType: "image/png", contentEncoding: "base64" },
           meta: { type: "object", properties: { a: { type: "integer" } } },
           note: { type: "string", examples: ["hi"] },
           id: { type: "string", readOnly: true },
@@ -83,6 +84,7 @@ describe("form bodies", () => {
       ["photo", true, true, false, undefined],
       ["photos", false, true, true, "image/png, image/jpeg"],
       ["raw", false, true, false, "application/octet-stream"],
+      ["encoded", false, false, false, undefined],
       ["meta", false, false, false, undefined],
       ["note", false, false, false, undefined],
     ])
@@ -96,6 +98,7 @@ describe("form bodies", () => {
   it("fills typed fields from the example", () => {
     expect(fieldExamples(model, multipart!)).toEqual({
       owner: "text",
+      encoded: "text",
       meta: '{"a":0}',
       note: "hi",
     })
