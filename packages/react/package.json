@@ -1,6 +1,6 @@
 {
   "name": "@spectile/react",
-  "version": "0.1.0-beta.0",
+  "version": "0.1.0-beta.1",
   "description": "React hooks and unstyled primitives for rendering OpenAPI documents",
   "license": "MIT",
   "repository": {
